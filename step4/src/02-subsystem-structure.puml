@@ -1,0 +1,184 @@
+@startuml arch-02-subsystems
+!include ../theme/arch-palette.puml
+
+hide stereotype
+skinparam linetype ortho
+
+<style>
+.layer {
+    BackgroundColor #14171D
+    LineColor #444C59
+    FontColor #A5ABB5
+}
+.band {
+    BackgroundColor #171B22
+    LineColor #444C59
+    FontColor #A5ABB5
+    LineStyle 2
+}
+.node {
+    BackgroundColor #1B1F27
+    LineColor #8996A6
+    FontColor #E5E7EB
+}
+.group {
+    BackgroundColor #1D2633
+    LineColor #7189A8
+    FontColor #C0C7D1
+    LineStyle 2
+}
+.sub {
+    BackgroundColor #1D2633
+    LineColor #7189A8
+    FontColor #E5E7EB
+}
+.integ {
+    BackgroundColor #16262A
+    LineColor #719D96
+    FontColor #E5E7EB
+}
+.defs {
+    BackgroundColor #241D28
+    LineColor #A58AA6
+    FontColor #E5E7EB
+}
+.open {
+    BackgroundColor #241D28
+    LineColor #A58AA6
+    FontColor #C0C7D1
+    LineStyle 4
+}
+</style>
+
+title
+Diagram B · Subsystem structure and contracts
+<size:11>Static dependencies only — no runtime flows (see Diagram C)</size>
+end title
+
+' ============ Controller-level consumers and cross-cutting ============
+card "Application\nOrchestration" as AppOrch <<node>>
+card "Dashboard & Reporting\nAggregation" as Dash <<node>>
+card "Authorization\nEnforcement" as Authz <<node>>
+card "Command / query interfaces\nof the ten subsystems" as IFACE <<group>>
+card "Read interfaces of\nthe ten subsystems" as READ <<group>>
+card "Shared contract set\n(definitions only)" as CONTRACTS <<defs>>
+
+' ============ Subsystems ============
+card "Accounts &\nAccess" as S1 <<sub>>
+
+rectangle "Call Authorization Enforcement\nand use the fact contracts" as EIGHT <<band>> {
+    card "Purchasing" as S3 <<sub>>
+    card "Catalog &\nDiscovery" as S2 <<sub>>
+    card "After-sales &\nReturns" as S6 <<sub>>
+    card "Feedback &\nReputation" as S7 <<sub>>
+
+    rectangle "Finance" as S4 <<sub>> {
+        card "PaymentGateway\nport" as PortPay <<integ>>
+    }
+    rectangle "Fulfilment &\nDelivery" as S5 <<sub>> {
+        card "ShippingProvider\nport" as PortShip <<integ>>
+    }
+    rectangle "Notifications &\nContent" as S9 <<sub>> {
+        card "NotificationProvider\nport" as PortNotif <<integ>>
+    }
+    rectangle "Accounting\nSync" as S10 <<sub>> {
+        card "AccountingConnector\nport" as PortAcct <<integ>>
+    }
+}
+
+' ============ Oversight (flat) ============
+card "Oversight\n(decision and audit operations)" as S8 <<sub>>
+card "Audit-write\ncontract" as AUD <<defs>>
+card "Decision-assurance\ncontract" as DEC <<defs>>
+card "OPEN · owners of consequential\noperations (set undecided)" as OWNERS <<open>>
+
+' ============ Adapters ============
+rectangle "5 · Network Communication (provider adapters)" as L5 <<layer>> {
+    card "PaymentGateway\nadapter" as AdPay <<integ>>
+    card "ShippingProvider\nadapter" as AdShip <<integ>>
+    card "NotificationProvider\nadapter" as AdNotif <<integ>>
+    card "AccountingConnector\nadapter" as AdAcct <<integ>>
+}
+
+' ============ Open items ============
+rectangle "Open items shown in this view" as OPENS <<layer>> {
+    card "OPEN · U-D\nReturnShipment use of the\nShippingProvider port" as NUD <<open>>
+    card "OPEN · U-A / U-B\nFailed-execution record;\naudit of non-AdminDecision actions" as NUA <<open>>
+    card "OPEN · Accounts\nFact-contract participation\nnot recorded\n(Authorization: excluded)" as NUO <<open>>
+    card "OPEN · Oversight\nAuthorization dependency and\nfact-contract participation\nnot recorded" as NUP <<open>>
+}
+
+' ============ Layout scaffolding (invisible) ============
+AppOrch -[hidden]right-> Dash
+
+Authz -[hidden]right-> IFACE
+IFACE -[hidden]right-> READ
+READ -[hidden]right-> CONTRACTS
+
+S1 -[hidden]right-> EIGHT
+EIGHT -[hidden]right-> S8
+S8 -[hidden]right-> OWNERS
+S8 -[hidden]down-> AUD
+AUD -[hidden]right-> DEC
+
+S3 -[hidden]right-> S2
+S3 -[hidden]down-> S6
+S6 -[hidden]right-> S7
+S6 -[hidden]down-> S4
+S4 -[hidden]right-> S5
+S5 -[hidden]right-> S9
+S9 -[hidden]right-> S10
+
+AdPay -[hidden]right-> AdShip
+AdShip -[hidden]right-> AdNotif
+AdNotif -[hidden]right-> AdAcct
+
+L5 -[hidden]down-> OPENS
+NUD -[hidden]right-> NUA
+NUA -[hidden]right-> NUO
+NUO -[hidden]right-> NUP
+
+' ============ Static dependencies: orchestration and aggregation ============
+AppOrch -[#8996A6,dashed]down-> IFACE : all ten
+Dash -[#8996A6,dashed]down-> READ : all ten
+AppOrch -[#8996A6,dashed]down-> Authz
+
+' ============ Authorization ============
+Authz -[#8996A6,dashed]down-> S1
+
+' ============ Between subsystems ============
+S3 -[#8996A6,dashed]right-> S2
+S3 -[#8996A6,dashed]left-> S1
+S3 -[#8996A6,dashed]down-> S4
+S6 -[#8996A6,dashed]up-> S3
+S6 -[#8996A6,dashed]down-> S5
+S6 -[#8996A6,dashed]down-> S4
+S5 -[#8996A6,dashed]up-> S3
+S7 -[#8996A6,dashed]up-> S3
+S9 -[#8996A6,dashed]left-> S1
+
+' ============ Oversight contracts and consequential operations ============
+S8 .down.|> AUD
+S8 .down.|> DEC
+S8 -[#8996A6,dashed]right-> OWNERS : calls
+OWNERS -[#8996A6,dashed]down-> DEC : verifies pair
+OWNERS -[#8996A6,dashed]down-> AUD : writes entry
+
+' ============ Adapters realize subsystem-owned ports ============
+AdNotif .up.|> PortNotif
+AdPay .up.|> PortPay
+AdShip .up.|> PortShip
+AdAcct .up.|> PortAcct
+
+legend right
+    |= Notation |= Meaning |
+    | <color:#8996A6>╍╍▶</color> | static dependency |
+    | <color:#8996A6>┈┈▷</color> | realizes (adapter → port, Oversight → its contracts) |
+    | slate-blue box | business subsystem |
+    | short-dashed slate-blue box | interfaces of the ten subsystems (grouped) |
+    | teal box | provider port or provider adapter |
+    | purple box | contract definition |
+    | purple dashed box | open decision, not a component |
+end legend
+
+@enduml

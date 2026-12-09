@@ -1,0 +1,118 @@
+@startuml arch-03-fact-flows
+!include ../theme/arch-palette.puml
+
+skinparam linetype ortho
+skinparam nodesep 110
+skinparam ranksep 90
+hide stereotype
+
+<style>
+.sub {
+    BackgroundColor #1D2633
+    LineColor #7189A8
+    FontColor #E5E7EB
+}
+.integ {
+    BackgroundColor #16262A
+    LineColor #719D96
+    FontColor #E5E7EB
+}
+.ext {
+    BackgroundColor #14171D
+    LineColor #788493
+    FontColor #C0C7D1
+    LineStyle 4
+}
+.open {
+    BackgroundColor #241D28
+    LineColor #A58AA6
+    FontColor #C0C7D1
+    LineStyle 4
+}
+.origin {
+    BackgroundColor #1B1F27
+    LineColor #8996A6
+    FontColor #C0C7D1
+    LineStyle 2
+}
+</style>
+
+title
+Diagram C · Business fact flows
+<size:11>Runtime published facts, publisher → consumer. Logical flow: facts route through Fact Dispatch (see Diagram A)</size>
+end title
+
+' ---------- Outside the system, inbound provider events ----------
+rectangle "External systems" as EXT <<ext>> {
+    card "Payment\nprovider" as PayProv <<ext>>
+    card "Shipping\nprovider" as ShipProv <<ext>>
+}
+card "Inbound Provider-\nEvent Intake" as Intake <<integ>>
+
+' ---------- Row A ----------
+card "Purchasing" as S3 <<sub>>
+card "Finance" as S4 <<sub>>
+card "Fulfilment &\nDelivery" as S5 <<sub>>
+
+' ---------- Row B ----------
+card "Notifications &\nContent" as S9 <<sub>>
+card "Accounting\nSync" as S10 <<sub>>
+card "After-sales &\nReturns" as S6 <<sub>>
+
+' ---------- Row C ----------
+card "Feedback &\nReputation" as S7 <<sub>>
+card "Catalog &\nDiscovery" as S2 <<sub>>
+
+' ---------- Notes and open items ----------
+card "Origin notes · Finance\nR18, R36: refund origins internal to Finance\nR46: After-sales & Returns commands\nFinance to create a refund (a command)" as NOTF <<origin>>
+card "OPEN · R35\nNon-fulfilment refund initiator\nunresolved" as NOT35 <<open>>
+card "OPEN · Notifications & Content\nShipment, fulfilment, request and case facts\nare consumed here. Their publishing subsystems\nare not specified in the accepted record." as NOTN <<open>>
+card "Accounts & Access and Oversight:\nparticipation in fact flows not recorded\n(not confirmed absent)" as NOTA <<open>>
+
+' ---------- Layout ----------
+PayProv -[hidden]right-> ShipProv
+S3 -[hidden]right-> S4
+S4 -[hidden]right-> S5
+S9 -[hidden]right-> S10
+S10 -[hidden]right-> S6
+S7 -[hidden]right-> S2
+S4 -[hidden]down-> S10
+S9 -[hidden]down-> S7
+NOTF -[hidden]right-> NOT35
+NOT35 -[hidden]right-> NOTN
+NOTN -[hidden]right-> NOTA
+
+' ---------- Provider events (external input) ----------
+PayProv -[#719D96,dashed]down-> Intake : provider events
+ShipProv -[#719D96,dashed]down-> Intake
+Intake -[#719D96,dashed]down-> S4 : payment event
+Intake -[#719D96,dashed]down-> S5 : shipment event
+
+' ---------- Internal published facts ----------
+S4 -[#A58AA6,dashed]left-> S3 : payment outcome
+S3 -[#A58AA6,dashed]right-> S4 : purchase confirmed\naccepted terms
+S5 -[#A58AA6,dashed]left-> S4 : quantity facts
+S4 -[#A58AA6,dashed]down-> S9 : payment outcome
+S4 -[#A58AA6,dashed]down-> S10 : refund fact
+S3 -[#A58AA6,dashed]down-> S10 : sale fact
+S6 -[#A58AA6,dashed]left-> S10 : cancellation fact
+S7 -[#A58AA6,dashed]right-> S2 : rating-summary fact\n(reserved extension point)
+
+' ---------- Origin notes and open items (not flows) ----------
+S4 .. NOTF
+S4 .. NOT35
+S9 .. NOTN
+
+legend right
+    |= Line |= Meaning |
+    | <color:#A58AA6>- - -></color> | published business fact, publisher → consumer |
+    | <color:#719D96>- - -></color> | provider event entering through Inbound Provider-Event Intake |
+    | <color:#8996A6>. . . .</color> | origin note or open item attached to a subsystem (not a flow) |
+    | slate-blue box | business subsystem |
+    | teal box | integration: event intake |
+    | grey dashed box | outside the system |
+    | purple dashed box | open item, not a component |
+    | short-dashed neutral box | origin note |
+end legend
+
+@enduml

@@ -1,0 +1,224 @@
+@startuml arch-01-layers
+!include ../theme/arch-palette.puml
+
+skinparam linetype ortho
+hide stereotype
+
+<style>
+.layer {
+    BackgroundColor #14171D
+    LineColor #444C59
+    FontColor #A5ABB5
+}
+.node {
+    BackgroundColor #1B1F27
+    LineColor #8996A6
+    FontColor #E5E7EB
+}
+.optional {
+    BackgroundColor #1B1F27
+    LineColor #8996A6
+    FontColor #E5E7EB
+    LineStyle 4
+}
+.sub {
+    BackgroundColor #1D2633
+    LineColor #7189A8
+    FontColor #E5E7EB
+}
+.group {
+    BackgroundColor #1D2633
+    LineColor #7189A8
+    FontColor #C0C7D1
+    LineStyle 2
+}
+.integ {
+    BackgroundColor #16262A
+    LineColor #719D96
+    FontColor #E5E7EB
+}
+.integgroup {
+    BackgroundColor #16262A
+    LineColor #719D96
+    FontColor #C0C7D1
+    LineStyle 2
+}
+.persgroup {
+    BackgroundColor #1B1F27
+    LineColor #8996A6
+    FontColor #C0C7D1
+    LineStyle 2
+}
+.fact {
+    BackgroundColor #241D28
+    LineColor #A58AA6
+    FontColor #E5E7EB
+    LineStyle 4
+}
+.ext {
+    BackgroundColor #14171D
+    LineColor #788493
+    FontColor #C0C7D1
+    LineStyle 4
+}
+</style>
+
+title
+Diagram A · N-Tier architecture overview
+<size:11>Logical architecture — not physical deployment</size>
+end title
+
+' ============ Outside the system ============
+card "Users\nCustomer · Seller · Administrator" as USR <<ext>>
+
+' ============ 1 · Graphical User Interface ============
+rectangle "1 · Graphical User Interface" as L1 <<layer>> {
+    card "Presentation" as Pres <<node>>
+}
+
+' ============ 2 · Controller ============
+rectangle "2 · Controller" as L2 <<layer>> {
+    card "Optional AI /\nAutomation" as AI <<optional>>
+    card "Dashboard & Reporting\nAggregation" as Dash <<node>>
+    card "Application\nOrchestration" as AppOrch <<node>>
+    card "Scheduled\nExecution" as Sched <<node>>
+}
+
+' ============ 3 · Business Objects ============
+rectangle "3 · Business Objects" as L3 <<layer>> {
+    card "Read interfaces of the\nten subsystems (qry)" as READ <<group>>
+    card "Operations of the ten\nsubsystems (cmd / qry)" as OPS <<group>>
+    card "Authorization\nEnforcement" as Authz <<node>>
+    card "Fact Dispatch\n(cross-layer responsibility)" as FD <<fact>>
+
+    card "Accounts &\nAccess" as S1 <<sub>>
+    card "Catalog &\nDiscovery" as S2 <<sub>>
+    card "Purchasing" as S3 <<sub>>
+    card "Finance" as S4 <<sub>>
+    card "Fulfilment &\nDelivery" as S5 <<sub>>
+    card "Subsystem-owned provider\nports (grouped, see Diagram B)" as PORTS <<integgroup>>
+
+    card "After-sales &\nReturns" as S6 <<sub>>
+    card "Feedback &\nReputation" as S7 <<sub>>
+    card "Oversight" as S8 <<sub>>
+    card "Notifications &\nContent" as S9 <<sub>>
+    card "Accounting\nSync" as S10 <<sub>>
+
+    card "Persistence access (each\nsubsystem: own classes only)" as PERS <<persgroup>>
+}
+
+' ============ 4 · Database ============
+rectangle "4 · Database" as L4 <<layer>> {
+    card "Persistence\nResponsibility" as Persist <<node>>
+}
+
+' ============ 5 · Network Communication ============
+rectangle "5 · Network Communication\n(integration boundary)" as L5 <<layer>> {
+    card "Inbound Provider-\nEvent Intake" as Intake <<integ>>
+    card "PaymentGateway\nadapter" as AdPay <<integ>>
+    card "ShippingProvider\nadapter" as AdShip <<integ>>
+    card "NotificationProvider\nadapter" as AdNotif <<integ>>
+    card "AccountingConnector\nadapter" as AdAcct <<integ>>
+}
+
+' ============ Outside the system: providers ============
+rectangle "External systems" as EXT <<ext>> {
+    card "Payment provider" as PayProv <<ext>>
+    card "Shipping provider" as ShipProv <<ext>>
+    card "Notification provider" as NotifProv <<ext>>
+    card "Accounting software" as AcctProv <<ext>>
+}
+
+' ============ Layout scaffolding (invisible) ============
+L3 -[hidden]down-> L4
+L4 -[hidden]down-> L5
+L5 -[hidden]down-> EXT
+
+AI -[hidden]right-> Dash
+Dash -[hidden]right-> AppOrch
+AppOrch -[hidden]right-> Sched
+READ -[hidden]right-> OPS
+OPS -[hidden]right-> Authz
+Authz -[hidden]right-> FD
+
+Authz -[hidden]down-> S1
+OPS -[hidden]down-> S2
+READ -[hidden]down-> S3
+
+S1 -[hidden]right-> S2
+S2 -[hidden]right-> S3
+S3 -[hidden]right-> S4
+S4 -[hidden]right-> S5
+S5 -[hidden]right-> PORTS
+
+S6 -[hidden]right-> S7
+S7 -[hidden]right-> S8
+S8 -[hidden]right-> S9
+S9 -[hidden]right-> S10
+
+S1 -[hidden]down-> S6
+S2 -[hidden]down-> S7
+S3 -[hidden]down-> S8
+S4 -[hidden]down-> S9
+S5 -[hidden]down-> S10
+
+S8 -[hidden]down-> PERS
+
+Intake -[hidden]right-> AdPay
+AdPay -[hidden]right-> AdShip
+AdShip -[hidden]right-> AdNotif
+AdNotif -[hidden]right-> AdAcct
+
+PayProv -[hidden]right-> ShipProv
+ShipProv -[hidden]right-> NotifProv
+NotifProv -[hidden]right-> AcctProv
+
+' ============ Client interaction ============
+USR <-[#6F9BD1]down-> Pres : requests / responses
+
+' ============ Presentation -> Controller ============
+Pres -[#6F9BD1]down-> AppOrch : cmd / qry
+
+' ============ Controller -> Business Objects ============
+AppOrch -[#6F9BD1]left-> Dash : qry (dashboards)
+AppOrch -[#6F9BD1]down-> Authz : qry (permissions)
+AppOrch -[#6F9BD1]down-> OPS : cmd / qry
+Sched -[#6F9BD1]down-> OPS : trigger (cmd)
+AI -[#6F9BD1]down-> OPS : cmd (flag intake)
+AI -[#6F9BD1]down-> READ : qry (advisory)
+Dash -[#6F9BD1]down-> READ : qry
+
+' ============ Business Objects -> Database ============
+PERS -[#6F9BD1]down-> Persist : persist / load
+
+' ============ Outbound provider communication ============
+PORTS -[#6F9BD1]down-> AdPay : outbound call
+PORTS -[#6F9BD1]down-> AdShip
+PORTS -[#6F9BD1]down-> AdNotif
+PORTS -[#6F9BD1]down-> AdAcct
+
+AdPay -[#6F9BD1]down-> PayProv : provider API
+AdShip -[#6F9BD1]down-> ShipProv
+AdNotif -[#6F9BD1]down-> NotifProv
+AdAcct -[#6F9BD1]down-> AcctProv
+
+' ============ Inbound provider events ============
+PayProv -[#A58AA6,dashed]up-> Intake : provider event
+ShipProv -[#A58AA6,dashed]up-> Intake
+Intake -[#A58AA6,dashed]up-> FD : fact
+FD -[#A58AA6,dashed]down-> S4 : fact (payment)
+FD -[#A58AA6,dashed]down-> S5 : fact (shipment)
+
+legend right
+    |= Line |= Meaning |
+    | <color:#6F9BD1>━━▶</color> | runtime command / query |
+    | <color:#A58AA6>╍╍▶</color> | published fact / event, publisher → consumer |
+    | slate-blue box | business subsystem |
+    | short-dashed box | grouped element, detailed in Diagram B and the report |
+    | teal box | integration: provider ports, adapters, event intake |
+    | purple dashed box | cross-layer responsibility (Fact Dispatch) |
+    | grey dashed box | outside the system |
+    | neutral dashed box | optional component |
+end legend
+
+@enduml
