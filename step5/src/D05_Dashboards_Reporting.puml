@@ -1,0 +1,30 @@
+@startuml uc-D05-dashboards-reporting
+!include ../../step3/theme/theme.puml
+!include ../../step4/theme/arch-palette.puml
+!include ../theme/uc-palette.puml
+
+left to right direction
+
+title
+D05 · Dashboards & Reporting
+<size:11>Use-case diagram — Step 5</size>
+end title
+
+' ============ Primary actors (left) ============
+actor "Customer" as Cust
+actor "Seller" as Sell
+actor "Administrator" as Admin
+
+' ============ System boundary ============
+rectangle "Dashboards & Reporting" as B {
+    usecase "UC-22\nReview activity history" as UC22
+    usecase "UC-23\nReview sales, feedback\nand demand reports" as UC23
+    usecase "UC-18\nReview marketplace\nstatistics" as UC18
+}
+
+' ============ Associations only (no include / extend) ============
+Cust -- UC22
+Sell -- UC23
+Admin -- UC18
+
+@enduml

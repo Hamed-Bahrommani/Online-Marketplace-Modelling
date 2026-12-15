@@ -1,0 +1,39 @@
+@startuml uc-D02-offers-purchasing
+!include ../../step3/theme/theme.puml
+!include ../../step4/theme/arch-palette.puml
+!include ../theme/uc-palette.puml
+
+left to right direction
+
+title
+D02 · Offers & Purchasing
+<size:11>Use-case diagram — Step 5</size>
+end title
+
+' ============ Primary actors (left) ============
+actor "Seller" as Sell
+actor "Customer" as Cust
+
+' ============ System boundary ============
+rectangle "Offers & Purchasing" as B {
+    usecase "UC-06\nManage own offers\nand inventory" as UC06
+    usecase "UC-07\nSearch, browse and\ncompare offers" as UC07
+    usecase "UC-08\nManage shopping cart" as UC08
+    usecase "UC-09\nReview and accept\ncheckout terms" as UC09
+    usecase "UC-10\nPay for a purchase" as UC10
+}
+
+' ============ Secondary actor (right) ============
+actor "Payment Provider" as Pay <<external>>
+
+' ============ Associations only (no include / extend) ============
+Sell -- UC06
+
+Cust -- UC07
+Cust -- UC08
+Cust -- UC09
+Cust -- UC10
+
+UC10 -- Pay
+
+@enduml

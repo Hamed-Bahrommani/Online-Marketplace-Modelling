@@ -1,0 +1,37 @@
+@startuml uc-D03-fulfilment-aftersales
+!include ../../step3/theme/theme.puml
+!include ../../step4/theme/arch-palette.puml
+!include ../theme/uc-palette.puml
+
+left to right direction
+
+title
+D03 · Fulfilment & After-sales
+<size:11>Use-case diagram — Step 5</size>
+end title
+
+' ============ Primary actors (left) ============
+actor "Seller" as Sell
+actor "Customer" as Cust
+
+' ============ System boundary ============
+rectangle "Fulfilment & After-sales" as B {
+    usecase "UC-11\nDispatch purchased\nitems" as UC11
+    usecase "UC-12\nDeclare inability to\nfulfil an order item" as UC12
+    usecase "UC-13\nTrack a shipment" as UC13
+    usecase "UC-14\nRequest cancellation,\nreturn or replacement" as UC14
+}
+
+' ============ Secondary actor (right) ============
+actor "Shipping Provider" as Ship <<external>>
+
+' ============ Associations only (no include / extend) ============
+Sell -- UC11
+Sell -- UC12
+
+Cust -- UC13
+Cust -- UC14
+
+UC11 -- Ship
+
+@enduml

@@ -1,0 +1,34 @@
+@startuml uc-D04-feedback-cases
+!include ../../step3/theme/theme.puml
+!include ../../step4/theme/arch-palette.puml
+!include ../theme/uc-palette.puml
+
+left to right direction
+
+title
+D04 · Feedback & Cases
+<size:11>Use-case diagram — Step 5</size>
+end title
+
+' ============ Primary actors (left) ============
+actor "Customer" as Cust
+actor "Seller" as Sell
+actor "Administrator" as Admin
+
+' ============ System boundary ============
+rectangle "Feedback & Cases" as B {
+    usecase "UC-15\nSubmit purchase\nfeedback" as UC15
+    usecase "UC-16\nReport a problem" as UC16
+    usecase "UC-17\nResolve a case" as UC17
+}
+
+' ============ Associations only (no include / extend) ============
+Cust -- UC15
+Cust -- UC16
+
+Sell -- UC16
+
+Admin -- UC16
+Admin -- UC17
+
+@enduml

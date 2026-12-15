@@ -25,6 +25,8 @@ Online-Marketplace-Modelling/
 
 - [ ] Steps 1–2: Requirements and initial analysis
 - [ ] Step 3: Domain Modeling
+- [ ] Step 4: Architecture Design
+- [ ] Step 5: Use-Case Modeling
 - [ ] Remaining project steps: Pending
 
 ## Tools

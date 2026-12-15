@@ -1,0 +1,30 @@
+@startuml uc-D06-integrations-content
+!include ../../step3/theme/theme.puml
+!include ../../step4/theme/arch-palette.puml
+!include ../theme/uc-palette.puml
+
+left to right direction
+
+title
+D06 · Integrations & Content
+<size:11>Use-case diagram — Step 5</size>
+end title
+
+' ============ Primary actors (left) ============
+actor "Seller" as Sell
+actor "Authorized Content Manager" as ACM <<provisional>>
+
+' ============ System boundary ============
+rectangle "Integrations & Content" as B {
+    usecase "UC-19\nExport accounting data" as UC19
+    usecase "UC-20\nReview and reconcile\nfailed accounting\ntransfers" as UC20
+    usecase "UC-21\nManage notification\ncontent and schedule" as UC21
+}
+
+' ============ Associations only (no include / extend) ============
+Sell -- UC19
+Sell -- UC20
+
+ACM -- UC21
+
+@enduml

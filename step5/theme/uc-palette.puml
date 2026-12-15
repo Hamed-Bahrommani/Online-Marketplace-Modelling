@@ -1,0 +1,54 @@
+' ==========================================================
+' Step 5 use-case diagram palette
+' Include order in every Step 5 diagram:
+'   1) ../../step3/theme/theme.puml
+'   2) ../../step4/theme/arch-palette.puml
+'   3) ../theme/uc-palette.puml   (this file)
+'
+' Colour roles (all taken from the Step 4 palette):
+'   slate-blue  #7189A8  actors and use cases
+'   neutral     #444C59  system boundary
+'   purple      #A58AA6  provisional actor (<<provisional>>)
+'   grey        #788493  external system actors (<<external>>)
+' ==========================================================
+
+' Use-case diagrams read best with straight lines
+skinparam linetype polyline
+skinparam nodesep 40
+skinparam ranksep 90
+
+skinparam actor {
+    BackgroundColor #1D2633
+    BorderColor #7189A8
+    FontColor #E5E7EB
+    FontName "JetBrains Mono"
+    FontSize 12
+
+    BackgroundColor<<provisional>> #241D28
+    BorderColor<<provisional>> #A58AA6
+    FontColor<<provisional>> #E5E7EB
+
+    BackgroundColor<<external>> #14171D
+    BorderColor<<external>> #788493
+    FontColor<<external>> #C0C7D1
+}
+
+skinparam usecase {
+    BackgroundColor #1D2633
+    BorderColor #7189A8
+    FontColor #E5E7EB
+    FontName "JetBrains Mono"
+    FontSize 12
+    ArrowColor #8996A6
+}
+
+skinparam rectangle {
+    BackgroundColor #14171D
+    BorderColor #444C59
+    FontColor #A5ABB5
+    FontName "JetBrains Mono"
+    FontSize 13
+}
+
+skinparam stereotypeFontColor #A5ABB5
+skinparam stereotypeFontSize 10

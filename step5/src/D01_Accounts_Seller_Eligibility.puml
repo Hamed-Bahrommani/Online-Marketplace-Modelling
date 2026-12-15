@@ -1,0 +1,38 @@
+@startuml uc-D01-accounts-seller-eligibility
+!include ../../step3/theme/theme.puml
+!include ../../step4/theme/arch-palette.puml
+!include ../theme/uc-palette.puml
+
+left to right direction
+
+title
+D01 · Accounts & Seller Eligibility
+<size:11>Use-case diagram — Step 5</size>
+end title
+
+' ============ Actors (primary, left) ============
+actor "Customer" as Cust
+actor "Seller" as Sell
+actor "Administrator" as Admin
+
+' ============ System boundary ============
+rectangle "Accounts & Seller Eligibility" as B {
+    usecase "UC-01\nRegister an account" as UC01
+    usecase "UC-05\nManage delivery\naddresses" as UC05
+    usecase "UC-02\nRegister as\na seller" as UC02
+    usecase "UC-03\nLog in" as UC03
+    usecase "UC-04\nVerify and manage\nseller eligibility" as UC04
+}
+
+' ============ Associations only (no include / extend) ============
+Cust -- UC01
+Cust -- UC05
+Cust -- UC03
+
+Sell -- UC02
+Sell -- UC03
+
+Admin -- UC03
+Admin -- UC04
+
+@enduml
