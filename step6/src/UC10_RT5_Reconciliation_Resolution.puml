@@ -1,0 +1,33 @@
+
+@startuml uc10-rt5-reconciliation-resolution
+!include ../../step3/theme/theme.puml
+!include ../../step4/theme/arch-palette.puml
+!include ../theme/seq-palette.puml
+
+hide footbox
+
+title
+RT5 · UC-10 Reconciliation record resolution
+<size:11>Sequence diagram — Step 6 · Finance and ReconciliationRecord</size>
+end title
+
+box "Finance" #14171D
+    participant "__:Finance__" as FI <<subsystem>>
+    participant "__:ReconciliationRecord__" as RR
+end box
+
+note over FI, RR
+Context: a ReconciliationRecord exists in Open status.
+This diagram shows the resolution interaction only.
+It does not assert ordering relative to the return operation (RT).
+end note
+
+FI -> RR : mark Resolved
+activate RR
+deactivate RR
+
+note over FI, RR
+Resolution trigger is unspecified: OPEN (P-13).
+end note
+
+@enduml

@@ -1,0 +1,76 @@
+@startuml uc14-request-after-sales
+!include ../../step3/theme/theme.puml
+!include ../../step4/theme/arch-palette.puml
+!include ../theme/seq-palette.puml
+
+hide footbox
+
+title
+UC-14 · Request cancellation, return or replacement
+<size:11>Sequence diagram — Step 6 · registration of the request, not a decision on it</size>
+end title
+
+actor "Customer" as CU
+participant "__:Application__\n__Orchestration__" as AO
+participant "__:Authorization__\n__Enforcement__" as AZ
+
+box "After-sales & Returns" #14171D
+    participant "__:After-sales &__\n__Returns__" as AS <<subsystem>>
+    participant "__:AfterSalesRequest__" as AR
+    participant "__:AfterSalesLine__" as AL
+end box
+
+box "Purchasing" #14171D
+    participant "__:Purchasing__" as PU <<subsystem>>
+end box
+
+== Submit after-sales request ==
+
+CU -> AO : submit request\n(Purchase, requestType, reason, requested lines)
+activate AO
+AO -> AS : submit request
+activate AS
+
+AS -> AZ : check access (submit after-sales request)
+activate AZ
+AZ --> AS : permitted
+deactivate AZ
+
+AS -> PU : retrieve Purchase and PurchaseItems
+activate PU
+PU --> AS : Purchase and PurchaseItem details
+deactivate PU
+
+AS -> AS : validate request structure and scope
+note over AS, PU
+Validate: Purchase belongs to Customer; each line references a PurchaseItem of this
+Purchase; no PurchaseItem repeated; quantities positive; aggregate claim quantities
+comply with C29 and purchased quantities.
+Registration validation only, not a decision on eligibility.
+end note
+
+alt Request is invalid
+    AS --> AO : validation issues
+    AO --> CU : display validation errors
+else Request is valid
+    AS -> AR : create (requestType, reason,\nsubmittedAt, Submitted)
+    activate AR
+    AR -> AL : create 1..* requested lines
+    activate AL
+    deactivate AL
+    deactivate AR
+    note over AR, AL
+    Each line: quantity = requested quantity, decisionStatus = Pending,
+    remedyStatus = NotStarted. approvedQuantity is not assigned until review.
+    end note
+    AS --> AO : registration confirmed (request reference)
+    AO --> CU : confirm registration
+    note over AS, AL
+    No ReturnShipment or Refund is created, no cancellation is executed,
+    and no final eligibility decision is made here.
+    end note
+end
+deactivate AS
+deactivate AO
+
+@enduml

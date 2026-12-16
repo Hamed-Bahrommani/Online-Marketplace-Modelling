@@ -1,0 +1,63 @@
+@startuml uc12-declare-inability
+!include ../../step3/theme/theme.puml
+!include ../../step4/theme/arch-palette.puml
+!include ../theme/seq-palette.puml
+
+hide footbox
+
+title
+UC-12 · Declare inability to fulfil an order item
+<size:11>Sequence diagram — Step 6 · seller declaration recorded as an event</size>
+end title
+
+actor "Seller" as SE
+participant "__:Application__\n__Orchestration__" as AO
+participant "__:Authorization__\n__Enforcement__" as AZ
+
+box "Fulfilment & Delivery" #14171D
+    participant "__:Fulfilment &__\n__Delivery__" as FD <<subsystem>>
+    participant "__:FulfillmentEvent__" as FE
+end box
+
+box "Purchasing" #14171D
+    participant "__:Purchasing__" as PU <<subsystem>>
+end box
+
+== Submit inability declaration ==
+
+SE -> AO : declare inability\n(SellerOrder, PurchaseItem, quantity)
+activate AO
+AO -> FD : register seller-declared inability
+activate FD
+
+FD -> AZ : check access (declare inability)
+activate AZ
+AZ --> FD : permitted
+deactivate AZ
+
+FD -> PU : retrieve SellerOrder item
+activate PU
+PU --> FD : SellerOrder and PurchaseItem details
+deactivate PU
+
+FD -> FD : validate ownership and affected quantity
+
+alt Declaration is invalid
+    FD --> AO : reject declaration
+    AO --> SE : display rejection reason
+else Declaration is valid
+    FD -> FE : record SellerDeclaredInability\n(quantity, occurredAt, source = Seller)
+    activate FE
+    deactivate FE
+    note over FD, FE
+    MD: no Non-fulfilled attribute is stored; the declared quantity
+    is identified by this recorded event only. Other quantities are unchanged.
+    The declaration does not establish misconduct or final responsibility.
+    end note
+    FD --> AO : registration confirmed
+    AO --> SE : confirm declaration registration
+end
+deactivate FD
+deactivate AO
+
+@enduml

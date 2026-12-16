@@ -1,0 +1,142 @@
+@startuml uc11-dispatch-purchased-items
+!include ../../step3/theme/theme.puml
+!include ../../step4/theme/arch-palette.puml
+!include ../theme/seq-palette.puml
+
+hide footbox
+
+title
+UC-11 · Dispatch original or replacement items
+<size:11>Sequence diagram — Step 6 · planned shipment, handover attestation, cancellation, carrier events</size>
+end title
+
+actor "Seller" as SE
+participant "__:Application__\n__Orchestration__" as AO
+participant "__:Authorization__\n__Enforcement__" as AZ
+
+box "Fulfilment & Delivery" #14171D
+    participant "__:Fulfilment &__\n__Delivery__" as FD <<subsystem>>
+    participant "__:Shipment__" as SH
+    participant "__:ShipmentItem__" as SI
+end box
+
+box "Purchasing" #14171D
+    participant "__:Purchasing__" as PU <<subsystem>>
+end box
+
+participant "__:Fact Dispatch__" as FX <<fact>>
+
+box "Finance" #14171D
+    participant "__:Finance__" as FN <<subsystem>>
+end box
+
+participant "__:Inbound Provider-__\n__Event Intake__" as IN <<integration>>
+participant "Shipping\nProvider" as SP <<external>>
+
+== Register planned shipment ==
+
+SE -> AO : submit shipment\n(SellerOrder, shipment lines)
+activate AO
+AO -> FD : register planned shipment
+activate FD
+
+FD -> AZ : check access (register shipment)
+activate AZ
+AZ --> FD : permitted
+deactivate AZ
+
+FD -> PU : retrieve confirmed SellerOrder\nand PurchaseItems
+activate PU
+PU --> FD : SellerOrder and PurchaseItems
+deactivate PU
+
+FD -> FD : validate ownership, item association\nand allocation limits
+note over FD, SH
+C05 / C06: countable allocations include Planned Shipments
+and exclude Cancelled Shipments. Variable-weight goods follow separate rules.
+end note
+
+alt Validation fails
+    FD --> AO : reject registration
+    AO --> SE : display reason
+else Validation succeeds
+    FD -> SH : create Shipment (Planned)
+    activate SH
+    deactivate SH
+    FD -> SI : add ShipmentItems\n(PurchaseItem, quantity)
+    activate SI
+    deactivate SI
+    FD --> AO : registration confirmed
+    AO --> SE : confirm Shipment registration
+end
+deactivate FD
+deactivate AO
+
+== Subsequent shipment lifecycle ==
+
+alt Seller attests physical handover
+
+    SE -> AO : attest handover\n(shipment, handedOverAt, tracking reference?)
+    activate AO
+    AO -> FD : record handover attestation
+    activate FD
+    FD -> AZ : check access (attest handover)
+    activate AZ
+    AZ --> FD : permitted
+    deactivate AZ
+    FD -> SH : record SellerHandoverAttested\n(source = Seller)
+    activate SH
+    deactivate SH
+    FD -> SH : set status Dispatched
+    activate SH
+    deactivate SH
+    FD -[#A58AA6]>> FX : publish quantity facts
+    FX -[#A58AA6]>> FN : quantity facts
+    note over FD, SH
+    BL-31 / BL-45: previously Non-fulfilled quantities remain Non-fulfilled.
+    Shipment status and fulfilment condition are independent.
+    end note
+    deactivate FD
+    deactivate AO
+
+else Seller cancels before handover
+
+    SE -> AO : cancel planned shipment
+    activate AO
+    AO -> FD : cancel planned shipment
+    activate FD
+    FD -> AZ : check access (cancel shipment)
+    activate AZ
+    AZ --> FD : permitted
+    deactivate AZ
+    FD -> SH : record ShipmentCancelled\n(source = Seller)
+    activate SH
+    deactivate SH
+    FD -> SH : set status Cancelled
+    activate SH
+    deactivate SH
+    FD -> FD : release allocated quantities
+    deactivate FD
+    deactivate AO
+
+end
+
+== Carrier events ==
+
+SP -[#719D96]>> IN : shipment event
+activate IN
+IN -> FD : route shipment event
+activate FD
+FD -> SH : record ShipmentEvent\n(source = Carrier)
+activate SH
+deactivate SH
+FD -> SH : update shipment status
+activate SH
+deactivate SH
+deactivate FD
+deactivate IN
+note over IN, SH
+InTransit and Delivered are recorded only from Carrier events.
+end note
+
+@enduml

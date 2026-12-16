@@ -1,0 +1,63 @@
+@startuml uc20-review-failed-transfers
+!include ../../step3/theme/theme.puml
+!include ../../step4/theme/arch-palette.puml
+!include ../theme/seq-palette.puml
+
+hide footbox
+
+title
+UC-20 · Review and reconcile failed accounting transfers
+<size:11>Sequence diagram — Step 6 · review and initiation of follow-up; no edit or retry drawn</size>
+end title
+
+actor "Seller" as SE
+participant "__:Application__\n__Orchestration__" as AO
+participant "__:Authorization__\n__Enforcement__" as AZ
+
+box "Accounting Sync" #14171D
+    participant "__:Accounting Sync__" as AS <<subsystem>>
+    participant "__:AccountingTransfer__" as AT
+end box
+
+== 20-S1 rows 1-6 · Review failed transfers ==
+
+SE -> AO : request to view failed accounting transfers
+activate AO
+AO -> AS : forward review request
+activate AS
+AS -> AZ : check access
+activate AZ
+AZ --> AS : permitted
+deactivate AZ
+
+AS -> AT : retrieve the Seller's failed transfers\n(R71, transferStatus = Failed)
+activate AT
+AT --> AS : failed transfers
+deactivate AT
+note over AS, AT
+Records of other Sellers are not exposed. Transfers stay Failed.
+end note
+
+AS --> AO : failure information\n(eventType, source, eventKey, attemptedAt, failureReason)
+AO --> SE : display failed transfers for review
+
+== 20-S1 rows 7-8 · Initiate follow-up ==
+
+SE -> AO : select failed transfer(s) and initiate follow-up
+AO -> AS : forward follow-up request
+note over AO, AT
+OPEN (OI-24, OI-25): the follow-up record, its fields and how it is persisted
+are not defined. No transfer-state change is assumed.
+end note
+AS --> AO : outcome of the follow-up initiation
+deactivate AS
+AO --> SE : communicate the outcome
+deactivate AO
+
+note over SE, AT
+UC-20 ends here. Not drawn (unspecified): editing transfer fields, a Reconciled status,
+automatic retry or re-export, re-dispatch through AccountingConnector, a new
+reconciliation object or matching algorithm.
+end note
+
+@enduml

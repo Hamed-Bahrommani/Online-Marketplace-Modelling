@@ -1,0 +1,106 @@
+@startuml uc17-resolve-case
+!include ../../step3/theme/theme.puml
+!include ../../step4/theme/arch-palette.puml
+!include ../theme/seq-palette.puml
+
+hide footbox
+
+title
+UC-17 · Resolve a case — record an administrative decision
+<size:11>Sequence diagram — Step 6 · main scenario with alternative A1 (decision cannot be recorded)</size>
+end title
+
+actor "Administrator" as AD
+participant "__:Application__\n__Orchestration__" as AO
+participant "__:Authorization__\n__Enforcement__" as AZ
+
+box "Oversight" #14171D
+    participant "__:Oversight__" as OV <<subsystem>>
+    participant "__:Case__" as CS
+    participant "__:Evidence__" as EV
+    participant "__:AdminDecision__" as DEC
+    participant "__:AuditLogEntry__" as LOG
+end box
+
+note over AD, AZ
+UC-17 ends when the AdminDecision and its AuditLogEntry are both recorded
+in Oversight and the Administrator is informed.
+MD: Case, Dispute and AutomatedFlag are handled by Oversight in this use case
+(Step 4 assigns no owner).
+end note
+
+== 17-S1 rows 1-3 · Open the case ==
+
+AD -> AO : open case and start resolution
+activate AO
+AO -> OV : request the case and its review information
+activate OV
+OV -> CS : retrieve Case\n(with Dispute and AutomatedFlag where applicable)
+activate CS
+CS --> OV : case data
+deactivate CS
+OV -> EV : retrieve available Evidence
+activate EV
+EV --> OV : evidence
+deactivate EV
+deactivate OV
+deactivate AO
+note over AD, AO
+Showing the review information to the Administrator is not a table row and is not drawn.
+end note
+
+== 17-S1 rows 4-7 · Proposed decision and validation ==
+
+AD -> AO : submit proposed decision\n(type, result, reason, evidence references)
+activate AO
+AO -> OV : submit proposed decision for recording
+activate OV
+OV -[#8996A6,dashed]> AZ : verify authorizing Administrator and permission
+activate AZ
+AZ --> OV : result
+deactivate AZ
+note over AZ, OV
+OPEN: Oversight's direct dependency on Authorization Enforcement
+and the call path are not established (Step 4). Dashed = route not established.
+end note
+
+OV -> OV : validate: authorizing Administrator (R62), at least one Evidence (R64),\nnot solely an AutomatedFlag
+note over OV, DEC
+C14, C26: an invalid decision cannot be recorded.
+end note
+
+== 17-S1 rows 8-10 and 17-A1 · Record or reject ==
+
+alt decision is valid
+    group Paired record (one logical operation; atomicity OPEN)
+        OV -> DEC : create AdminDecision\n(Case R63, Administrator R62, Evidence R64)
+        activate DEC
+        deactivate DEC
+        OV -> LOG : create AuditLogEntry\n(decision R68, same Administrator R67, Evidence R69;\nresult and reason equal to the decision's)
+        activate LOG
+        deactivate LOG
+    end
+    OV --> AO : decision and audit entry recorded
+    AO --> AD : decision recorded
+    note over AD, LOG
+    UC-17 ends here. Record-before-execute (Step 4 §4.2.7): no execution is drawn.
+    The consequential-action owner set and execution result are OPEN (U-A, U-B).
+    AdminDecision.result is the recorded decision, not the result of executing it.
+    end note
+else A1 · validation fails (missing or invalid Administrator, insufficient Evidence,\nor an AutomatedFlag as the sole basis)
+    OV --> AO : validation failure
+    AO --> AD : decision not recorded
+    note over AD, LOG
+    No AdminDecision or AuditLogEntry is created.
+    Error presentation and correction procedure are OPEN.
+    end note
+end
+deactivate OV
+deactivate AO
+
+note over AD, LOG
+OPEN: decision types and permitted results; whether Case.status or
+AutomatedFlag.reviewStatus changes on recording; execution owner and result.
+end note
+
+@enduml

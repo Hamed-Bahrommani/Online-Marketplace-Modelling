@@ -18,6 +18,10 @@ class AfterSalesRequest {
 
 class AfterSalesLine {
     quantity
+    approvedQuantity
+    decisionStatus
+    decisionReason
+    remedyStatus
 }
 
 ' Return shipments
@@ -79,6 +83,9 @@ AfterSalesLine "0..*" -- "1" PurchaseItem : concerns
 AfterSalesRequest "1" -- "0..*" ReturnShipment : may require
 ReturnShipment "1" *-- "1..*" ReturnShipmentItem : contains
 ReturnShipmentItem "0..*" -- "1" AfterSalesLine : returns
+
+' Replacement shipments (shipment itself is in View 2)
+ShipmentItem "0..*" -- "0..1" AfterSalesLine : fulfils replacement for
 
 ' Refunds
 Customer "1" -- "0..*" Refund : receives

@@ -1,0 +1,78 @@
+@startuml uc19-s2-automatic-transfer
+!include ../../step3/theme/theme.puml
+!include ../../step4/theme/arch-palette.puml
+!include ../theme/seq-palette.puml
+
+hide footbox
+
+title
+UC-19 · S2 Supported automatic accounting transfer
+<size:11>Sequence diagram — Step 6 · system-triggered integration fragment, not a Seller activation flow</size>
+end title
+
+participant "__:Fact Dispatch__" as FD <<fact>>
+
+box "Accounting Sync" #14171D
+    participant "__:Accounting Sync__" as AS <<subsystem>>
+    participant "__:AccountingTransfer__" as AT
+end box
+
+participant "__:AccountingConnector__\n__port__" as PORT <<integration>>
+participant "__:AccountingConnector__\n__adapter__" as ADP <<integration>>
+participant "Accounting\nSoftware" as EXT <<external>>
+
+note over FD, AS
+Trigger: a sale fact (Purchasing), a cancellation fact (After-sales & Returns)
+or a refund fact (Finance) is published through Fact Dispatch (Step 4, Diagram C).
+end note
+
+== 19-S2 rows 1-4 · Receive, map, de-duplicate, register ==
+
+FD -[#A58AA6]>> AS : sale, cancellation or refund fact
+activate AS
+AS -> AS : map to eventType and source
+AS -> AS : check eventKey (duplicate prevention)
+note over AS, AT
+Key generation, uniqueness scope and handling of an existing record are OPEN.
+end note
+AS -> AT : create (Pending)\nSeller via R71, eventType, source, eventKey
+activate AT
+deactivate AT
+
+== 19-S2 rows 5-6 · Outbound transfer and outcome ==
+
+AS -> PORT : send transfer
+activate PORT
+PORT -> ADP : realized by adapter
+activate ADP
+ADP -> EXT : transfer request
+activate EXT
+EXT --> ADP : transfer outcome
+deactivate EXT
+ADP --> PORT : outcome
+deactivate ADP
+PORT --> AS : outcome
+deactivate PORT
+note over PORT, EXT
+Dashed returns: the route of the outcome is OPEN (Step 4 establishes an inbound
+route only for payment and shipping events). Method, payload, timeouts and retry are OPEN.
+end note
+
+alt transfer succeeds
+    AS -> AT : set Transferred
+    activate AT
+    deactivate AT
+else transfer fails
+    AS -> AT : set Failed\n(failureReason, attemptedAt)
+    activate AT
+    deactivate AT
+end
+deactivate AS
+
+note over FD, EXT
+Row 7 · A Failed transfer stays recorded and visible to its Seller through R71 (UC-20).
+No notification call is drawn; immediate notification is OPEN.
+Accounting software is a technical destination, not an actor.
+end note
+
+@enduml

@@ -102,7 +102,6 @@ rectangle "5 · Network Communication (provider adapters)" as L5 <<layer>> {
 
 ' ============ Open items ============
 rectangle "Open items shown in this view" as OPENS <<layer>> {
-    card "OPEN · U-D\nReturnShipment use of the\nShippingProvider port" as NUD <<open>>
     card "OPEN · U-A / U-B\nFailed-execution record;\naudit of non-AdminDecision actions" as NUA <<open>>
     card "OPEN · Accounts\nFact-contract participation\nnot recorded\n(Authorization: excluded)" as NUO <<open>>
     card "OPEN · Oversight\nAuthorization dependency and\nfact-contract participation\nnot recorded" as NUP <<open>>
@@ -134,7 +133,6 @@ AdShip -[hidden]right-> AdNotif
 AdNotif -[hidden]right-> AdAcct
 
 L5 -[hidden]down-> OPENS
-NUD -[hidden]right-> NUA
 NUA -[hidden]right-> NUO
 NUO -[hidden]right-> NUP
 

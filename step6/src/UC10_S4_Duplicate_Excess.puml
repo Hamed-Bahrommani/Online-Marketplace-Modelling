@@ -1,0 +1,80 @@
+@startuml uc10-s4-duplicate-excess
+!include ../../step3/theme/theme.puml
+!include ../../step4/theme/arch-palette.puml
+!include ../theme/seq-palette.puml
+
+hide footbox
+
+title
+S4 · UC-10 Duplicate or excess payment
+<size:11>Sequence diagram — Step 6 · post-use-case, asynchronous</size>
+end title
+
+participant "Payment\nProvider" as PP <<external>>
+participant "__:Inbound Provider-__\n__Event Intake__" as IN <<integration>>
+
+box "Finance" #14171D
+    participant "__:Finance__" as FI <<subsystem>>
+    participant "__:ReconciliationRecord__" as RR
+    participant "__:Refund__" as RF
+end box
+
+note over PP, FI
+Precondition: a provider payment event arrives, and the existing payment
+records relevant to it are available to Finance for examination.
+end note
+
+== S4 rows 1-7 · Examination, record, refund ==
+
+PP -[#719D96]>> IN : payment event
+activate IN
+IN -[#719D96]> FI : route payment event
+activate FI
+deactivate IN
+
+FI -> FI : examine against existing payment records\nand classify
+note over FI, RR
+P-14 · Detection criteria are OPEN.
+end note
+
+alt Duplicate or Excess
+    FI -> RR : create (Duplicate or Excess, Open)
+    activate RR
+    deactivate RR
+    note over FI, RR
+    P-15 · Which PaymentAttempt the record belongs to (R15), and whether a
+    duplicate event creates a new one, is not guessed.
+    end note
+
+    note over FI, RF
+    Row 5 · 
+    BL-18 reconciliation (matching) is required before creating the Refund.
+    Responsibility remains OPEN (P-17, related to OI-12).
+    No operation or owner is assumed.
+
+    end note
+
+    FI -> RF : create Refund (DuplicatePayment or ExcessPayment, Initiated)
+    activate RF
+    deactivate RF
+    note over FI, RF
+    No confirmed Purchase is required (BL-18, BL-54). Linked by R18.
+    end note
+
+    ref over FI, RF
+    UC-10 refund interactions: RT (return operation), RT4 (refund fact), RT5 (record resolution). Independent fragments; no ordering implied.
+
+    end ref
+else neither
+    note over FI, RR
+    Ordinary receipt (S1 row 10): S4 does not apply.
+    end note
+end
+deactivate FI
+
+note over PP, RF
+No outcome fact to Purchasing is drawn. Whether one is published
+for these cases is OPEN (P-16).
+end note
+
+@enduml

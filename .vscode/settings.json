@@ -1,11 +1,11 @@
 
 {
     "plantuml.render": "Local",
-    "plantuml.diagramsRoot": "diagrams/step5/src",
-    "plantuml.exportOutDir": "diagrams/step5/exports",
+    "plantuml.diagramsRoot": "diagrams/step6/src",
+    "plantuml.exportOutDir": "diagrams/step6/exports",
     "plantuml.exportFormat": "svg",
     "plantuml.includepaths": [
-        "diagrams/step5/theme"
+        "diagrams/step6/theme"
     ],
     "plantuml.previewAutoUpdate": true
 }

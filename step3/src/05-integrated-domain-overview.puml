@@ -214,6 +214,7 @@ package "02 · PURCHASE & FULFILLMENT" #1B2928 {
         deliveredAt
         trackingReference
         handoverEvidenceReference
+        purpose
     }
 
     class ShipmentItem {
@@ -246,6 +247,10 @@ package "03 · AFTER-SALES & FEEDBACK" #30291F {
 
     class AfterSalesLine {
         quantity
+        approvedQuantity
+        decisionStatus
+        decisionReason
+        remedyStatus
     }
 
     class ReturnShipment {
@@ -372,7 +377,7 @@ package "04 · CASES, ADMIN & INTEGRATIONS" #302633 {
 }
 
 ' ==========================================
-' ALL 74 REGISTERED RELATIONSHIPS
+' ALL 75 REGISTERED RELATIONSHIPS
 ' ==========================================
 
 ' R01–R07: Accounts and catalog
@@ -488,6 +493,8 @@ AccountingTransfer ..> AccountingConnector : R72 uses
 
 Notification "0..*" -- "1" User : R73 addressed to
 Notification ..> NotificationProvider : R74 uses
+' R75: Replacement shipments
+ShipmentItem "0..*" -- "0..1" AfterSalesLine : R75 fulfils replacement for
 
 ' ==========================================
 ' Layout hints (invisible links, no model meaning)

@@ -1,0 +1,36 @@
+
+@startuml uc10-rt4-refund-fact
+!include ../../step3/theme/theme.puml
+!include ../../step4/theme/arch-palette.puml
+!include ../theme/seq-palette.puml
+
+hide footbox
+
+title
+RT4 · UC-10 Refund fact publication
+<size:11>Sequence diagram — Step 6 · Finance and Accounting Sync</size>
+end title
+
+box "Finance" #14171D
+    participant "__:Finance__" as FI <<subsystem>>
+end box
+
+participant "__:Fact Dispatch__" as FD <<fact>>
+participant "__:Accounting__\n__Sync__" as AS <<subsystem>>
+
+note over FI, AS
+Context: a Refund exists, created by S3b or S4.
+This diagram shows the publication collaboration only.
+It does not assert ordering relative to the return operation (RT).
+end note
+
+FI -[#A58AA6]>> FD : publish refund fact
+activate FD
+FD -[#A58AA6]>> AS : refund fact
+deactivate FD
+
+note over FI, AS
+Publication timing (at initiation or completion) is OPEN (P-12).
+end note
+
+@enduml

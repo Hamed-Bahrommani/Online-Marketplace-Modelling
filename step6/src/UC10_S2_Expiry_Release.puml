@@ -1,0 +1,72 @@
+@startuml uc10-s2-expiry-release
+!include ../../step3/theme/theme.puml
+!include ../../step4/theme/arch-palette.puml
+!include ../theme/seq-palette.puml
+
+hide footbox
+
+title
+S2 · UC-10 Checkout expiry and wallet-hold release
+<size:11>Sequence diagram — Step 6 · post-use-case, system-initiated</size>
+end title
+
+participant "Scheduled\nExecution" as SE
+
+box "Purchasing" #14171D
+    participant "__:Purchasing__" as PU <<subsystem>>
+    participant "__:CheckoutAttempt__" as CA
+end box
+
+box "Finance" #14171D
+    participant "__:Finance__" as FI <<subsystem>>
+    participant "__release:__\n__WalletTransaction__" as RW
+end box
+
+note over SE, FI
+Precondition: UC-10 ended with the unresolved status communicated (S1b).
+CheckoutAttempt InProgress; wallet hold in place;
+external attempt UnderVerification.
+end note
+
+== S2 rows 1-6 · Expiry processing and release ==
+
+SE -> PU : start expiry processing of due checkouts
+activate PU
+note over SE, PU
+System-initiated: no actor access check drawn.
+Expiry windows deferred (D-01).
+end note
+
+PU -> PU : determine the checkout has expired
+PU -> CA : set Expired
+activate CA
+deactivate CA
+
+PU -> FI : release held wallet funds\n(checkout reference, reason: expiry)
+activate FI
+note over PU, FI
+Row 5 · P-3: how Finance retains and later uses the checkout
+reference and reason is an OPEN modelling question.
+No class or attribute assumed.
+end note
+
+FI -> RW : record Release
+activate RW
+deactivate RW
+deactivate FI
+
+note over FI, RW
+MD: the external PaymentAttempt is left unchanged
+(stays UnderVerification). Not a BL-17 rule.
+end note
+deactivate PU
+
+note over SE, RW
+Failure variant (BL-17): same release command with reason "failure";
+CheckoutAttempt Failed. The failure trigger is OPEN (P-5), not drawn.
+Diagram C has no expiry fact, so none is drawn.
+Final: checkout Expired · hold released · external attempt UnderVerification ·
+wallet attempt status OPEN (P-6).
+end note
+
+@enduml

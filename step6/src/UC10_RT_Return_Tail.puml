@@ -1,0 +1,79 @@
+@startuml uc10-rt-return-tail
+!include ../../step3/theme/theme.puml
+!include ../../step4/theme/arch-palette.puml
+!include ../theme/seq-palette.puml
+
+hide footbox
+
+title
+RT · UC-10 Shared return operation (used by S3b and S4)
+<size:11>Sequence diagram — Step 6 · refund allocation, return instruction and result</size>
+end title
+
+box "Finance" #14171D
+    participant "__:Finance__" as FN <<subsystem>>
+    participant "__:Refund__" as RF
+    participant "__:RefundAllocation__" as RA
+end box
+
+participant "__:PaymentGateway__\n__port__" as PORT <<integration>>
+participant "__:PaymentGateway__\n__adapter__" as ADP <<integration>>
+participant "__:Inbound Provider-__\n__Event Intake__" as IN <<integration>>
+participant "Payment\nProvider" as PP <<external>>
+
+note over FN, PP
+Precondition: a Refund exists (Initiated), created by S3b or S4.
+Pilot assumption: destination OriginalExternalPayment, subject to applicable
+law and provider support. WalletCredit is the documented alternative
+(BL-55, P-10); with it RT2 would not apply.
+end note
+
+== RT1 · Allocation ==
+
+activate FN
+FN -> RA : create RefundAllocation\n(one destination; allocations sum\nto the Refund amount)
+activate RA
+deactivate RA
+
+== RT2 · Return instruction ==
+
+FN -> PORT : return instruction
+activate PORT
+PORT -> ADP : delegate to adapter
+activate ADP
+ADP -> PP : return request
+deactivate ADP
+deactivate PORT
+
+note over FN, RF
+Refund status Initiated to Processing is a modelling decision.
+Its exact timing is OPEN (P-11); no position in this sequence is asserted.
+end note
+
+note over FN, PP
+BL-20 "authorized process" OPEN (P-9); no human authorization assumed.
+Provider operation unspecified (P-2).
+end note
+
+== RT3 · Result of the return ==
+
+PP -[#719D96]>> IN : result of the return operation
+activate IN
+IN -> FN : route result
+deactivate IN
+FN -> RF : mark Completed or Failed
+activate RF
+deactivate RF
+
+note over IN, PP
+MD: the refund-completion result is an inbound payment-provider event, so it
+enters Finance through Inbound Provider-Event Intake (extension of the Step 4 route).
+end note
+
+note over FN, RF
+OPEN: handling of a Failed refund (retry, escalation, visibility) is unspecified,
+and so is whether the refund fact (RT4, P-12) is published for it.
+end note
+deactivate FN
+
+@enduml

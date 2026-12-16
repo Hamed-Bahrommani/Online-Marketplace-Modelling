@@ -1,0 +1,67 @@
+@startuml uc19-s1-manual-export
+!include ../../step3/theme/theme.puml
+!include ../../step4/theme/arch-palette.puml
+!include ../theme/seq-palette.puml
+
+hide footbox
+
+title
+UC-19 · S1 Export accounting data — Seller-requested one-action export
+<size:11>Sequence diagram — Step 6 · fallback when the target accounting software is unsupported</size>
+end title
+
+actor "Seller" as SE
+participant "__:Application__\n__Orchestration__" as AO
+participant "__:Authorization__\n__Enforcement__" as AZ
+
+box "Accounting Sync" #14171D
+    participant "__:Accounting Sync__" as AS <<subsystem>>
+    participant "__:AccountingTransfer__" as AT
+end box
+
+== 19-S1 rows 1-3 · Request and access check ==
+
+SE -> AO : request accounting-data export
+activate AO
+AO -> AS : forward export request
+activate AS
+AS -> AZ : check access
+activate AZ
+AZ --> AS : permitted
+deactivate AZ
+
+== 19-S1 rows 4-6 · Select, de-duplicate, export ==
+
+AS -> AS : identify the Seller's applicable accounting events
+note over AS, AT
+Source mapping (C25): Sale from SellerOrder, Cancellation from AfterSalesRequest,
+Refund from Refund. Selection period, filters and retrieval are OPEN.
+end note
+
+AS -> AS : apply eventKey duplicate prevention (BL-76, C15)
+note over AS, AT
+Key generation and handling of an existing key are OPEN.
+end note
+
+AS -> AS : produce the export in a usable format (one action)
+AS -> AT : record Exported
+activate AT
+deactivate AT
+note over AS, AT
+Whether the record is created or an existing one is updated is OPEN.
+Format, data mapping and file mechanism are OPEN.
+end note
+
+== 19-S1 rows 7-8 · Deliver ==
+
+AS --> AO : export result and output
+deactivate AS
+AO --> SE : deliver export and communicate the result
+deactivate AO
+
+note over SE, AT
+UC-19 ends here. Download mechanism and failed-export handling are OPEN.
+Accounting software is not an actor in this use case.
+end note
+
+@enduml

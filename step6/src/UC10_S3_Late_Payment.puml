@@ -1,0 +1,118 @@
+@startuml uc10-s3-late-payment
+!include ../../step3/theme/theme.puml
+!include ../../step4/theme/arch-palette.puml
+!include ../theme/seq-palette.puml
+
+hide footbox
+
+title
+S3 · UC-10 Late external payment after expiry
+<size:11>Sequence diagram — Step 6 · post-use-case, asynchronous</size>
+end title
+
+participant "Payment\nProvider" as PP <<external>>
+participant "__:Inbound Provider-__\n__Event Intake__" as IN <<integration>>
+
+box "Finance" #14171D
+    participant "__:Finance__" as FI <<subsystem>>
+    participant "__externalAttempt:__\n__PaymentAttempt__" as PAE
+    participant "__:ReconciliationRecord__" as RR
+    participant "__:Refund__" as RF
+end box
+
+participant "__:Fact Dispatch__" as FD <<fact>>
+
+box "Purchasing" #14171D
+    participant "__:Purchasing__" as PU <<subsystem>>
+end box
+
+participant "__:Catalog &__\n__Discovery__" as CD <<subsystem>>
+participant "__:Notifications__\n__& Content__" as NC <<subsystem>>
+
+note over PP, FI
+Precondition: S2 done (checkout Expired, hold released, external attempt UnderVerification).
+Post-use-case asynchronous interaction, not a continuation of a running actor interaction.
+end note
+
+== S3 rows 1-4 · Late event, classification, outcome fact ==
+
+PP -[#719D96]>> IN : payment event\n(earlier external attempt)
+activate IN
+IN -[#719D96]> FI : route payment event
+activate FI
+deactivate IN
+
+FI -> PAE : mark Succeeded (definitive receipt)
+activate PAE
+deactivate PAE
+note over FI, PAE
+Matched by externalReference.
+LateReceived is not a PaymentAttempt status.
+end note
+
+FI -> FI : classify as late payment for an Expired checkout
+note over FI, RR
+P-3 · The classification depends on how Finance knows the checkout
+had expired. OPEN; no persistence mechanism assumed.
+end note
+
+FI -> RR : create (LateReceived, Open)
+activate RR
+deactivate RR
+
+FI -[#A58AA6]>> FD : publish payment outcome\n(identifiable as a late receipt)
+activate FD
+deactivate FI
+FD -[#A58AA6]>> PU : payment outcome
+activate PU
+FD -[#A58AA6]>> NC : payment outcome
+deactivate FD
+
+== S3 rows 5-6 · Purchasing evaluates BL-20 ==
+
+PU -> CD : query current Offer, price and availability
+activate CD
+CD --> PU : current Offer, price, availability
+deactivate CD
+
+PU -> PU : evaluate BL-20 conditions\n(late external payments only)
+note over PU, CD
+(1) Literal text: purchase can be definitively completed with this
+payment. MD reading: all required components, including the wallet
+portion released at expiry, must again be capable of being fully and
+definitively satisfied (BL-16). OPEN (P-7).
+(2) Customer "authorized": meaning OPEN (P-8);
+not an Authorization Enforcement check.
+(3) Offer, price and availability still match.
+end note
+
+alt S3a · all BL-20 conditions hold
+    note over PU, CD
+    Stops here. How the wallet component is satisfied again, and whether
+    an Expired CheckoutAttempt can become Confirmed or a new one is
+    needed, is unspecified. OPEN (P-7). No state change drawn.
+    end note
+else S3b · a condition fails
+    PU -> FI : command: this late payment cannot\nsupport confirmation
+    activate FI
+    FI -> RF : create Refund (LatePayment, Initiated)
+    activate RF
+    deactivate RF
+    note over FI, RR
+    Linked through the ReconciliationRecord (R18).
+    Purchasing does not create the Refund.
+    end note
+    deactivate FI
+    ref over FI, RF
+
+    UC-10 refund interactions: RT (return operation), RT4 (refund fact), RT5 (record resolution). Independent fragments; no ordering implied.
+    end ref
+end
+deactivate PU
+
+note over PP, NC
+Final (S3b): attempt Succeeded · ReconciliationRecord LateReceived, Open ·
+Refund created · checkout Expired · no Purchase.
+end note
+
+@enduml

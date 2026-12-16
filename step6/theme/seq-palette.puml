@@ -1,0 +1,77 @@
+' ==========================================================
+' Step 6 sequence-diagram palette
+' Include order in every Step 6 diagram:
+'   1) ../../step3/theme/theme.puml
+'   2) ../../step4/theme/arch-palette.puml
+'   3) ../theme/seq-palette.puml   (this file)
+'
+' Lifeline roles (same colours as Steps 4 and 5):
+'   default      neutral     domain objects, presentation, controller
+'   <<subsystem>> slate-blue  business subsystem contracts
+'   <<integration>> teal      ports, adapters, inbound intake
+'   <<external>>  grey        outside the system
+'   <<fact>>      purple      Fact Dispatch
+' Arrow colours: fact = #A58AA6, provider event = #719D96
+' ==========================================================
+
+skinparam sequence {
+    ArrowColor #8996A6
+    ArrowFontColor #C0C7D1
+    ArrowFontName "JetBrains Mono"
+    ArrowFontSize 10
+    LifeLineBorderColor #444C59
+    LifeLineBackgroundColor #3B4A63
+    ParticipantFontName "JetBrains Mono"
+    ParticipantFontSize 11
+    BoxBorderColor #444C59
+    BoxFontColor #A5ABB5
+    DividerBackgroundColor #1B1F27
+    DividerBorderColor #444C59
+    DividerFontColor #C0C7D1
+    ReferenceBackgroundColor #16262A
+    ReferenceBorderColor #719D96
+    ReferenceFontColor #E5E7EB
+    ReferenceHeaderBackgroundColor #16262A
+    GroupBackgroundColor #1B1F27
+    GroupBodyBackgroundColor #14171D
+    GroupBorderColor #444C59
+    GroupFontColor #C0C7D1
+    ActorBackgroundColor #1D2633
+    ActorBorderColor #7189A8
+    ActorFontColor #E5E7EB
+}
+
+skinparam participant {
+    BackgroundColor #1B1F27
+    BorderColor #8996A6
+    FontColor #E5E7EB
+
+    BackgroundColor<<subsystem>> #1D2633
+    BorderColor<<subsystem>> #7189A8
+
+    BackgroundColor<<integration>> #16262A
+    BorderColor<<integration>> #719D96
+
+    BackgroundColor<<external>> #14171D
+    BorderColor<<external>> #788493
+    FontColor<<external>> #C0C7D1
+
+    BackgroundColor<<fact>> #241D28
+    BorderColor<<fact>> #A58AA6
+}
+
+skinparam note {
+    BackgroundColor #1B1F27
+    BorderColor #444C59
+    FontColor #E5E7EB
+    FontName "JetBrains Mono"
+    FontSize 10
+}
+
+skinparam ParticipantPadding 4
+skinparam BoxPadding 3
+skinparam maxMessageSize 150
+skinparam sequenceMessageAlign center
+skinparam responseMessageBelowArrow true
+skinparam stereotypeFontColor #A5ABB5
+skinparam stereotypeFontSize 9

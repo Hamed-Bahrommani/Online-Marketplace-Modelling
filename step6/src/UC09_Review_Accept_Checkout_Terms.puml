@@ -1,0 +1,158 @@
+@startuml uc09-review-accept-checkout-terms
+!include ../../step3/theme/theme.puml
+!include ../../step4/theme/arch-palette.puml
+!include ../theme/seq-palette.puml
+
+hide footbox
+
+title
+UC-09 · Review and accept checkout terms
+<size:11>Sequence diagram — Step 6 · Offer revalidation and customer acceptance</size>
+end title
+
+actor "Customer" as CU
+participant "__:Application__\n__Orchestration__" as AO
+participant "__:Authorization__\n__Enforcement__" as AZ
+
+box "Accounts & Access" #14171D
+    participant "__:Accounts & Access__" as AA <<subsystem>>
+    participant "__:Address__" as ADR
+end box
+
+box "Purchasing" #14171D
+    participant "__:Purchasing__" as PU <<subsystem>>
+    participant "__:Cart__" as CA
+    participant "__:CartItem__" as CI
+    participant "__:CheckoutAttempt__" as CTA
+    participant "__:CheckoutLine__" as CL
+end box
+
+box "Catalog & Discovery" #14171D
+    participant "__:Catalog & Discovery__" as CD <<subsystem>>
+    participant "__:Offer__" as OF
+end box
+
+note over CU, PU
+Preconditions: Customer authenticated (UC-03); Cart has at least one CartItem;
+Customer selects one saved delivery address for this checkout (BL-71).
+end note
+
+== 1 · Begin checkout review ==
+
+CU -> AO : request checkout review\n(select saved delivery address)
+activate AO
+AO -> PU : begin checkout review\n(customer, delivery address)
+activate PU
+
+PU -> AZ : check access
+activate AZ
+AZ --> PU : permitted
+deactivate AZ
+
+PU -> AA : retrieve address snapshot
+activate AA
+AA -> ADR : read address
+activate ADR
+ADR --> AA : address details
+deactivate ADR
+AA --> PU : address snapshot
+deactivate AA
+
+PU -> CA : retrieve current Cart items
+activate CA
+CA --> PU : CartItem references
+deactivate CA
+
+PU -> CTA : create CheckoutAttempt\n(InProgress, address snapshot)
+activate CTA
+deactivate CTA
+
+== 2 · Revalidate checkout contents ==
+
+loop Each CartItem
+    PU -> CI : read Offer reference and quantity
+    activate CI
+    CI --> PU : Offer reference, quantity
+    deactivate CI
+
+    PU -> CL : create CheckoutLine\n(Offer reference, quantity)
+    activate CL
+    deactivate CL
+
+    PU -> CD : revalidate selected Offer
+    activate CD
+    CD -> OF : retrieve current status and terms
+    activate OF
+    OF --> CD : current Offer data
+    deactivate OF
+    CD --> PU : current price, availability,\nvalidity and terms
+    deactivate CD
+end
+
+PU -> CTA : record disclosedChanges (if any)
+activate CTA
+deactivate CTA
+
+alt All selected Offers remain valid and available
+
+    PU -> CTA : set totalPayable from validated lines
+    activate CTA
+    deactivate CTA
+
+    PU --> AO : checkout summary, current terms,\ndisclosed changes, available estimates
+    AO --> CU : display current terms, changes\nand checkout summary
+
+    note over AO, PU
+    BL-11: predicted shipment groupings, included items and available
+    cost/delivery estimates are shown and identified as provisional.
+    They are predictions, not Shipment records. No ShippingProvider interaction assumed.
+    end note
+
+    == 3 · Capture customer decision ==
+
+    alt Customer accepts the terms
+
+        CU -> AO : accept current terms
+        AO -> PU : record acceptance
+
+        loop Each CheckoutLine
+            PU -> CL : record accepted terms\n(acceptedUnitPrice, acceptedAt,\nvariable-weight terms)
+            activate CL
+            deactivate CL
+        end
+
+        note over PU, CTA
+        CheckoutAttempt remains InProgress. No PaymentAttempt or Purchase
+        is created in UC-09; payment is UC-10.
+        end note
+
+        PU --> AO : terms accepted
+        AO --> CU : checkout terms accepted (proceed to UC-10)
+
+    else Customer abandons checkout
+
+        CU -> AO : abandon checkout
+        AO -> PU : abandon CheckoutAttempt
+        PU -> CTA : set Abandoned
+        activate CTA
+        deactivate CTA
+        PU --> AO : checkout abandoned
+        AO --> CU : checkout abandoned
+
+    end
+
+else One or more Offers are invalid or unavailable
+
+    PU --> AO : validation issues
+    AO --> CU : disclose invalid or unavailable Offers
+
+    note over CU, PU
+    OPEN: recovery behaviour and CheckoutAttempt lifecycle for invalid Offers.
+    No automatic removal, substitution or acceptance is assumed.
+    end note
+
+end
+deactivate PU
+deactivate AO
+
+@enduml

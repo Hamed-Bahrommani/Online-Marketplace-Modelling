@@ -1,0 +1,186 @@
+@startuml uc10-s1-ordinary-payment
+!include ../../step3/theme/theme.puml
+!include ../../step4/theme/arch-palette.puml
+!include ../theme/seq-palette.puml
+
+hide footbox
+
+title
+S1 · UC-10 Ordinary successful payment and Purchase confirmation
+<size:11>Sequence diagram — Step 6 · scenario assumption: wallet and external payment components</size>
+end title
+
+actor "Customer" as CU
+participant "__:Presentation__" as PR
+participant "__:Application__\n__Orchestration__" as AO
+participant "__:Authorization__\n__Enforcement__" as AZ
+
+box "Purchasing" #14171D
+    participant "__:Purchasing__" as PU <<subsystem>>
+    participant "__:CheckoutAttempt__" as CA
+    participant "__:Purchase__" as PUR
+    participant "__:PurchaseItem__" as PI
+end box
+
+participant "__:Fact Dispatch__" as FD <<fact>>
+
+box "Finance" #14171D
+    participant "__:Finance__" as FI <<subsystem>>
+    participant "__walletAttempt:__\n__PaymentAttempt__" as PAW
+    participant "__externalAttempt:__\n__PaymentAttempt__" as PAE
+    participant "__hold:__\n__WalletTransaction__" as HW
+    participant "__debit:__\n__WalletTransaction__" as DW
+end box
+
+participant "__:Inbound Provider-__\n__Event Intake__" as IN <<integration>>
+participant "__:PaymentGateway__\n__port__" as PGP <<integration>>
+participant "__:PaymentGateway__\n__adapter__" as PGA <<integration>>
+participant "Payment\nProvider" as PP <<external>>
+participant "__:Notifications__\n__& Content__" as NC <<subsystem>>
+participant "__:Accounting__\n__Sync__" as AS <<subsystem>>
+
+note over CU, AO
+Preconditions: UC-09 complete; CheckoutAttempt InProgress,
+terms accepted; wallet covers the wallet amount;
+Customer authenticated (UC-03).
+end note
+
+== S1 rows 1-5 · Request, access checks, component creation ==
+
+CU -> PR : initiate payment
+activate PR
+PR -> AO : payment request
+activate AO
+
+AO -> AZ : check access
+activate AZ
+AZ --> AO : permitted
+deactivate AZ
+note over AO, AZ
+Access check = system permission (Step 4).
+Not BL-20 payment authorization.
+end note
+
+AO -> PU : start payment
+activate PU
+PU -> AZ : check access
+activate AZ
+AZ --> PU : permitted
+deactivate AZ
+PU -> CA : check InProgress + accepted terms
+activate CA
+CA --> PU : ok
+deactivate CA
+
+PU -> FI : create declared payment components
+activate FI
+FI -> AZ : check access
+activate AZ
+AZ --> FI : permitted
+deactivate AZ
+FI -> PAW : create (UnderVerification)
+activate PAW
+deactivate PAW
+FI -> PAE : create (UnderVerification)
+activate PAE
+deactivate PAE
+note over FI, PAE
+MD: component set declared by the command.
+Amount split is OPEN (P-1).
+end note
+
+== S1 rows 6-8 · Wallet hold and external payment request ==
+
+FI -> HW : record Hold
+activate HW
+deactivate HW
+FI -> PGP : request external payment
+activate PGP
+PGP -> PGA : realized by adapter
+activate PGA
+PGA -> PP : external payment request
+activate PP
+deactivate PP
+deactivate PGA
+deactivate PGP
+deactivate FI
+deactivate PU
+deactivate AO
+deactivate PR
+
+ref over PGA, PP
+Row 8 · Customer pays at the provider
+Outside internal design · OPEN (P-2)
+end ref
+
+== S1 rows 9-12 · Provider event, wallet debit, aggregation ==
+
+PP -[#719D96]>> IN : payment event
+activate IN
+IN -[#719D96]> FI : route payment event
+activate FI
+deactivate IN
+note over IN, FI
+Routed by Intake, not through the adapter.
+end note
+
+FI -> PAE : mark Succeeded (definitive receipt)
+activate PAE
+deactivate PAE
+
+FI -> DW : record Debit
+activate DW
+deactivate DW
+
+FI -> PAW : mark Succeeded (after Debit)
+activate PAW
+deactivate PAW
+note over FI, DW
+W1 · MD: Hold reserves funds; Debit settles
+the wallet component before confirmation.
+end note
+
+FI -> FI : aggregate: all components Succeeded
+note over FI, PAE
+MD: Finance aggregates the declared set;
+Purchasing owns the confirmation decision.
+end note
+
+== S1 rows 13-17 · Outcome fact, confirmation, ending ==
+
+FI -[#A58AA6]>> FD : publish payment outcome
+activate FD
+deactivate FI
+FD -[#A58AA6]>> PU : payment outcome
+activate PU
+FD -[#A58AA6]>> NC : payment outcome
+deactivate FD
+
+group Purchase confirmation (one logical operation; persistence details abstracted)
+    PU -> PUR : create Purchase
+    activate PUR
+    deactivate PUR
+    PU -> PI : create PurchaseItems
+    activate PI
+    deactivate PI
+    PU -> CA : set Confirmed
+    activate CA
+    deactivate CA
+end
+
+PU -[#A58AA6]>> FD : purchase confirmed + accepted terms
+activate FD
+FD -[#A58AA6]>> FI : purchase confirmed + accepted terms
+deactivate FD
+PU -[#A58AA6]>> FD : sale fact
+activate FD
+FD -[#A58AA6]>> AS : sale fact
+deactivate FD
+deactivate PU
+
+note over CU, PR
+Row 17 · UC-10 ends when the result is communicated to the Customer.
+Channel OPEN (P-4) — no route drawn.
+end note
+
+@enduml

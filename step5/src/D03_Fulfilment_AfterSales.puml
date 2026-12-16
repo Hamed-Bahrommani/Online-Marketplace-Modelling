@@ -16,7 +16,7 @@ actor "Customer" as Cust
 
 ' ============ System boundary ============
 rectangle "Fulfilment & After-sales" as B {
-    usecase "UC-11\nDispatch purchased\nitems" as UC11
+    usecase "UC-11\nDispatch original \nor replacement items" as UC11
     usecase "UC-12\nDeclare inability to\nfulfil an order item" as UC12
     usecase "UC-13\nTrack a shipment" as UC13
     usecase "UC-14\nRequest cancellation,\nreturn or replacement" as UC14

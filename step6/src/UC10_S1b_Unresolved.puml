@@ -1,0 +1,63 @@
+@startuml uc10-s1b-unresolved
+!include ../../step3/theme/theme.puml
+!include ../../step4/theme/arch-palette.puml
+!include ../theme/seq-palette.puml
+
+hide footbox
+
+title
+S1b · UC-10 Unresolved payment at the end of the use case
+<size:11>Sequence diagram — Step 6 · alternative to S1 when no definitive provider event has arrived</size>
+end title
+
+actor "Customer" as CU
+participant "__:Application__\n__Orchestration__" as AO
+
+box "Purchasing" #14171D
+    participant "__:CheckoutAttempt__" as CTA
+end box
+
+box "Finance" #14171D
+    participant "__:Finance__" as FN <<subsystem>>
+    participant "walletAttempt:\n__PaymentAttempt__" as WA
+    participant "externalAttempt:\n__PaymentAttempt__" as EA
+    participant "hold:\n__WalletTransaction__" as HW
+end box
+
+participant "Payment\nProvider" as PP <<external>>
+
+note over CU, PP
+Entry: S1 rows 1-8 are complete (wallet hold placed, external payment requested,
+Customer at the provider) and no definitive provider event has been received.
+end note
+
+ref over CU, PP : S1 rows 1-8 · request, access checks, component creation,\nwallet Hold, external payment request, customer at the provider
+
+== U1 · No definitive result ==
+
+note over EA, PP
+No definitive provider event arrives, so no definitive aggregate exists (BL-16, NFR-03).
+No interaction occurs and nothing is sent to Inbound Provider-Event Intake.
+No payment outcome fact is published: Purchasing and Notifications & Content are not called.
+end note
+
+note over CTA, HW
+States unchanged: CheckoutAttempt InProgress · external attempt UnderVerification ·
+wallet attempt UnderVerification · wallet hold remains. No Purchase exists.
+end note
+
+== U2 · Communicate the unresolved status ==
+
+AO -[#8996A6,dashed]> CU : payment is under verification\n(unresolved status)
+note over AO, CU
+Content derives from the unchanged states above. Channel and retrieval mechanism
+OPEN (P-4): no route is drawn. UC-10 ends here.
+end note
+
+note over CU, PP
+After UC-10 · a definitive event before expiry is handled by S1 from row 9;
+checkout expiry is S2; an event after expiry is S3 or S4.
+OPEN: the hold has no time bound while expiry windows are deferred (D-01; P-3, P-5).
+end note
+
+@enduml

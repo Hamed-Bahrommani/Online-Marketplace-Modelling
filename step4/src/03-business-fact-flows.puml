@@ -65,7 +65,6 @@ card "Catalog &\nDiscovery" as S2 <<sub>>
 
 ' ---------- Notes and open items ----------
 card "Origin notes · Finance\nR18, R36: refund origins internal to Finance\nR46: After-sales & Returns commands\nFinance to create a refund (a command)" as NOTF <<origin>>
-card "OPEN · R35\nNon-fulfilment refund initiator\nunresolved" as NOT35 <<open>>
 card "OPEN · Notifications & Content\nShipment, fulfilment, request and case facts\nare consumed here. Their publishing subsystems\nare not specified in the accepted record." as NOTN <<open>>
 card "Accounts & Access and Oversight:\nparticipation in fact flows not recorded\n(not confirmed absent)" as NOTA <<open>>
 
@@ -78,8 +77,6 @@ S10 -[hidden]right-> S6
 S7 -[hidden]right-> S2
 S4 -[hidden]down-> S10
 S9 -[hidden]down-> S7
-NOTF -[hidden]right-> NOT35
-NOT35 -[hidden]right-> NOTN
 NOTN -[hidden]right-> NOTA
 
 ' ---------- Provider events (external input) ----------
@@ -100,7 +97,6 @@ S7 -[#A58AA6,dashed]right-> S2 : rating-summary fact\n(reserved extension point)
 
 ' ---------- Origin notes and open items (not flows) ----------
 S4 .. NOTF
-S4 .. NOT35
 S9 .. NOTN
 
 legend right
