@@ -1,0 +1,116 @@
+@startuml 02 - Purchase and Fulfilment
+!include ../../step3/theme/theme.puml
+!include ../theme/dcd-palette.puml
+
+title
+DCD-2 · Purchase and fulfilment
+<size:11>Design class diagram — Step 7 · operations from UC-11 and UC-12</size>
+end title
+
+class "Fulfilment & Delivery" as FulfilmentDelivery <<subsystem>> {
+    +registerShipment(sellerOrder, lineSpecs) : Shipment
+    +recordHandoverAttestation(shipment, attestation)
+    +cancelPlannedShipment(shipment)
+    +registerInability(sellerOrder, item, quantity)
+    +routeShipmentEvent(event)
+    -validateRegistration(sellerOrder, lineSpecs) : boolean
+    -releaseAllocatedQuantities(shipment)
+}
+class Purchasing <<subsystem>> {
+    +getSellerOrderItems(sellerOrder) : PurchaseItem[1..*]
+}
+interface ShippingProvider <<interface>>
+FulfilmentDelivery ..> Purchasing
+FulfilmentDelivery ..> ShippingProvider
+
+class Purchase {
+    -confirmedAt : DateTime
+    -deliveryAddressSnapshot : AddressSnapshot
+    -totalConfirmedAmount : Money
+}
+class SellerOrder {
+    -createdAt : DateTime
+}
+class PurchaseItem {
+    -quantity : Decimal
+    -acceptedUnitPrice : Money
+    -acceptedTerms : String
+    -dispatchDeadline : DateTime
+    -calculationMethod : String
+    -estimatedQuantity : Decimal[0..1]
+    -estimatedAmount : Money[0..1]
+    -acceptedPayableCap : Money[0..1]
+}
+class FulfillmentEvent {
+    -eventType : FulfillmentEventType
+    -quantity : Decimal
+    -occurredAt : DateTime
+    -source : FulfillmentEventSource
+}
+class WeightReconciliation {
+    -finalMeasuredQuantity : Decimal
+    -finalAmount : Money
+    -estimatedAmount : Money
+    -acceptedPayableCap : Money
+    -difference : Money
+    -outcome : WeightOutcome
+    -chargedAmount : Money[0..1]
+}
+class Shipment {
+    -status : ShipmentStatus
+    -plannedAt : DateTime
+    -handedOverAt : DateTime[0..1]
+    -deliveredAt : DateTime[0..1]
+    -trackingReference : String[0..1]
+    -handoverEvidenceReference : String[0..1]
+    -purpose : ShipmentPurpose
+    +attestHandover(attestation : HandoverAttestation)
+    +cancel()
+    +recordCarrierEvent(eventType : String, occurredAt : DateTime)
+}
+class ShipmentItem {
+    -quantity : Decimal
+    -measuredQuantity : Decimal[0..1]
+}
+class ShipmentEvent {
+    -eventType : String
+    -source : ShipmentEventSource
+    -occurredAt : DateTime
+    -supportingReference : String[0..1]
+}
+
+' ---------- Referenced from other views ----------
+class Seller
+class Refund
+class AfterSalesLine
+class PaymentAttempt
+
+' ---------- Step 3 relationships ----------
+Purchase "1" *-- "1..*" SellerOrder : divided into
+Seller "1" -- "0..*" SellerOrder : fulfils
+SellerOrder "1" *-- "1..*" PurchaseItem : groups
+PurchaseItem "1" -- "0..*" FulfillmentEvent : records
+PurchaseItem "1" -- "0..*" WeightReconciliation : reconciled by
+SellerOrder "1" -- "0..*" Shipment : ships via
+Shipment "1" *-- "1..*" ShipmentItem : contains
+ShipmentItem "0..*" -- "1" PurchaseItem : ships
+Shipment "1" *-- "0..*" ShipmentEvent : tracked by
+FulfillmentEvent "0..1" -- "0..*" Refund : remedied by
+WeightReconciliation "0..1" -- "0..*" Refund : settled by
+WeightReconciliation "0..1" -- "0..*" PaymentAttempt : collects via {xor}
+ShipmentItem "0..*" -- "0..1" AfterSalesLine : fulfils replacement for
+
+
+note bottom of FulfilmentDelivery
+  registerShipment: UC-11 rows 1–6 (Shipment is created Planned).
+  recordHandoverAttestation: sets Dispatched and publishes quantity facts
+  through Fact Dispatch to Finance (UC-11).
+  registerInability: UC-12; only the SellerDeclaredInability event is stored.
+  routeShipmentEvent: called by Inbound Provider-Event Intake.
+end note
+
+note bottom of Shipment
+  Replacement shipments use purpose = Replacement and R75.
+end note
+
+@enduml

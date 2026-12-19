@@ -1,0 +1,188 @@
+@startuml 01 - Accounts, Catalog, Checkout and Payment
+!include ../../step3/theme/theme.puml
+!include ../theme/dcd-palette.puml
+
+title
+DCD-1 · Accounts, catalog, checkout and payment
+<size:11>Design class diagram — Step 7 · operations from UC-09 and UC-10</size>
+end title
+
+' ---------- Subsystem entry classes ----------
+class "Accounts & Access" as AccountsAccess <<subsystem>> {
+    +retrieveAddressSnapshot(customer, address) : AddressSnapshot
+}
+class "Catalog & Discovery" as CatalogDiscovery <<subsystem>> {
+    +revalidateOffer(offer) : OfferData
+}
+class Purchasing <<subsystem>> {
+    +beginCheckoutReview(customer, address) : CheckoutSummary
+    +recordAcceptance(checkout)
+    +abandonCheckout(checkout)
+    +receiveFact(fact)
+    -validateLines(lines) : boolean
+}
+class Finance <<subsystem>> {
+    +processPayment(checkout, request)
+    +receiveFact(fact)
+    +receiveProviderEvent(event)
+}
+interface FactConsumer <<interface>>
+interface PaymentGateway <<interface>>
+Purchasing ..|> FactConsumer
+Finance ..|> FactConsumer
+Finance ..> PaymentGateway
+Purchasing ..> CatalogDiscovery
+Purchasing ..> AccountsAccess
+Purchasing ..> Finance
+
+' ---------- Accounts ----------
+abstract class User {
+    -displayName : String
+    -contactInfo : String
+    -accountStatus : String
+    -verificationStatus : String
+}
+class Customer
+class Seller {
+    -eligibilityStatus : String
+}
+class Administrator
+User <|-- Customer
+User <|-- Seller
+User <|-- Administrator
+
+class Address {
+    -recipientName : String
+    -addressLines : String[1..*]
+    -postalCode : String
+    -contactPhone : String
+}
+
+' ---------- Catalog ----------
+class Category {
+    -name : String
+}
+class Product {
+    -name : String
+    -description : String
+    -specifications : String
+}
+class Offer {
+    -unitPrice : Money
+    -availableQuantity : Decimal
+    -offerStatus : String
+    -validUntil : DateTime[0..1]
+    -condition : String
+    -measurementMethod : String
+    -isVariableWeight : Boolean
+    -storageHandlingConditions : String
+    -shippingRestrictions : String
+    -warrantyTerms : String
+    -returnTerms : String
+    -dispatchCommitment : String
+}
+
+' ---------- Cart, checkout ----------
+class Cart {
+    -updatedAt : DateTime
+}
+class CartItem {
+    -quantity : Decimal
+    -addedAt : DateTime
+}
+class CheckoutAttempt {
+    -status : CheckoutStatus
+    -createdAt : DateTime
+    -totalPayable : Money
+    -deliveryAddressSnapshot : AddressSnapshot
+    -disclosedChanges : String[0..*]
+    +recordDisclosedChanges(changes : String[1..*])
+    +setTotalPayable(amount : Money)
+    +abandon()
+}
+class CheckoutLine {
+    -quantity : Decimal
+    -acceptedUnitPrice : Money
+    -acceptedTerms : String
+    -calculationMethod : String
+    -estimatedQuantity : Decimal[0..1]
+    -estimatedAmount : Money[0..1]
+    -acceptedPayableCap : Money[0..1]
+    -acceptedAt : DateTime[0..1]
+    +recordAcceptedTerms(terms : String, acceptedAt : DateTime)
+}
+
+' ---------- Payment ----------
+class PaymentAttempt {
+    -componentType : PaymentComponentType
+    -amount : Money
+    -status : PaymentStatus
+    -externalReference : String[0..1]
+    -initiatedAt : DateTime
+    -resolvedAt : DateTime[0..1]
+}
+class ReconciliationRecord {
+    -outcomeType : ReconciliationOutcome
+    -amount : Money
+    -status : ReconciliationStatus
+    -detectedAt : DateTime
+}
+class Wallet {
+    -availableBalance : Money
+    -heldBalance : Money
+}
+class WalletTransaction {
+    -transactionType : WalletTransactionType
+    -amount : Money
+    -createdAt : DateTime
+    -reason : String
+}
+
+' ---------- Referenced from other views ----------
+class Purchase
+class PurchaseItem
+class WeightReconciliation
+class Refund
+
+' ---------- Step 3 relationships ----------
+Seller "1" -- "0..*" Offer : publishes
+Product "1" -- "0..*" Offer : has
+Product "0..*" -- "1" Category : primary category
+Customer "1" *-- "1" Cart : owns
+Cart "1" *-- "0..*" CartItem : contains
+CartItem "0..*" -- "1" Offer : refers to
+Customer "1" *-- "0..*" Address : saves
+Customer "1" -- "0..*" CheckoutAttempt : starts
+CheckoutAttempt "1" *-- "1..*" CheckoutLine : contains
+CheckoutLine "0..*" -- "1" Offer : based on
+CheckoutAttempt "0..1" -- "0..*" PaymentAttempt : requires {xor}
+WeightReconciliation "0..1" -- "0..*" PaymentAttempt : collects via {xor}
+PaymentAttempt "1" -- "0..*" ReconciliationRecord : may produce
+CheckoutAttempt "1" -- "0..1" Purchase : confirms into
+CheckoutLine "1" -- "0..1" PurchaseItem : becomes
+ReconciliationRecord "0..1" -- "0..*" Refund : may trigger refund
+Customer "1" *-- "0..1" Wallet : has
+Wallet "1" *-- "0..*" WalletTransaction : records
+WalletTransaction "0..*" -- "0..1" PaymentAttempt : funds
+Customer "1" -- "0..*" Purchase : makes
+
+
+
+note bottom of Finance
+  processPayment, receiveFact, receiveProviderEvent: UC-10 S1–S4.
+  MD-6-1: Hold and Debit are recorded before confirmation.
+  OPEN P-1: amount split between wallet and external components.
+end note
+
+note bottom of Purchasing
+  beginCheckoutReview, recordAcceptance, abandonCheckout: UC-09.
+  receiveFact consumes the payment outcome and creates Purchase (UC-10).
+  validateLines is the internal validation step.
+end note
+
+note bottom of CheckoutAttempt
+  CheckoutStatus.Confirmed is set when Purchasing confirms the purchase.
+  Expiry and release (S2) are triggered by Scheduled Execution (not a class).
+end note
+
+@enduml

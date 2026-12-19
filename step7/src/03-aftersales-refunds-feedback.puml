@@ -1,0 +1,126 @@
+@startuml 03 - After-Sales, Refunds and Feedback
+!include ../../step3/theme/theme.puml
+!include ../theme/dcd-palette.puml
+
+title
+DCD-3 · After-sales, refunds and feedback
+<size:11>Design class diagram — Step 7 · operations from UC-14 and the UC-10 return tail</size>
+end title
+
+class "After-sales & Returns" as AfterSalesReturns <<subsystem>> {
+    +submitRequest(request) : AfterSalesRequest
+    -validateRequest(request) : boolean
+}
+class Finance <<subsystem>> {
+    +createRefundAllocation(refund, destination, amount)
+    +instructReturn(allocation)
+    +receiveProviderEvent(event)
+}
+class "Feedback & Reputation" as FeedbackReputation <<subsystem>>
+interface PaymentGateway <<interface>>
+AfterSalesReturns ..> Finance
+Finance ..> PaymentGateway
+
+class AfterSalesRequest {
+    -requestType : RequestType
+    -status : AfterSalesStatus
+    -reason : String
+    -submittedAt : DateTime
+    +createLines(lines : RequestedLine[1..*])
+}
+class AfterSalesLine {
+    -quantity : Decimal
+    -approvedQuantity : Decimal[0..1]
+    -decisionStatus : DecisionStatus
+    -remedyStatus : RemedyStatus
+    -decisionReason : String[0..1]
+}
+class ReturnShipment {
+    -status : ReturnShipmentStatus
+    -trackingReference : String[0..1]
+    -createdAt : DateTime
+}
+class ReturnShipmentItem {
+    -quantity : Decimal
+}
+class Refund {
+    -totalAmount : Money
+    -scope : RefundScope
+    -status : RefundStatus
+    -originType : RefundOrigin
+    -createdAt : DateTime
+    +markCompleted()
+    +markFailed()
+}
+class RefundLine {
+    -quantity : Decimal
+    -amount : Money
+}
+class RefundAllocation {
+    -amount : Money
+    -destinationType : RefundDestination
+    -status : String
+}
+class Review {
+    -createdAt : DateTime
+}
+class FeedbackComponent {
+    -componentType : FeedbackComponentType
+    -rating : Integer
+    -comment : String[0..1]
+    -submittedAt : DateTime
+}
+
+' ---------- Referenced from other views ----------
+class Customer
+class Purchase
+class PurchaseItem
+class SellerOrder
+class PaymentAttempt
+class WalletTransaction
+class ReconciliationRecord
+class WeightReconciliation
+class FulfillmentEvent
+
+' ---------- Step 3 relationships ----------
+Purchase "1" -- "0..*" AfterSalesRequest : subject of
+AfterSalesRequest "1" *-- "1..*" AfterSalesLine : affects
+AfterSalesLine "0..*" -- "1" PurchaseItem : concerns
+AfterSalesRequest "1" -- "0..*" ReturnShipment : may require
+ReturnShipment "1" *-- "1..*" ReturnShipmentItem : contains
+ReturnShipmentItem "0..*" -- "1" AfterSalesLine : returns
+Customer "1" -- "0..*" Refund : receives
+Refund "0..*" -- "0..1" Purchase : relates to
+AfterSalesRequest "0..1" -- "0..*" Refund : leads to
+Refund "1" *-- "0..*" RefundLine : itemised by
+RefundLine "0..*" -- "1" PurchaseItem : concerns
+Refund "1" *-- "1..*" RefundAllocation : allocated to
+RefundAllocation "0..*" -- "0..1" PaymentAttempt : returns to (original)
+RefundAllocation "0..1" -- "0..1" WalletTransaction : results in (wallet)
+ReconciliationRecord "0..1" -- "0..*" Refund : may trigger refund
+FulfillmentEvent "0..1" -- "0..*" Refund : remedied by
+WeightReconciliation "0..1" -- "0..*" Refund : settled by
+Purchase "1" -- "0..1" Review : reviewed in
+Review "1" *-- "0..*" FeedbackComponent : contains
+FeedbackComponent "0..*" -- "0..1" PurchaseItem : about product
+FeedbackComponent "0..*" -- "0..1" SellerOrder : about seller
+
+
+note bottom of AfterSalesReturns
+  submitRequest: UC-14. A request does not create ReturnShipment
+  or Refund automatically (Step 3). Decision, return and remedy
+  flows are not covered by Step 6; no operation is invented for them.
+end note
+
+note bottom of Finance
+  createRefundAllocation, instructReturn, receiveProviderEvent:
+  UC-10 return tail. MD: the result enters via Intake and
+  marks the Refund Completed or Failed.
+  OPEN: Initiated→Processing timing (P-11); destination rule (P-10).
+end note
+
+note bottom of FeedbackReputation
+  No Step 6 sequence touches this subsystem: no operation is derived.
+end note
+
+@enduml

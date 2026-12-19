@@ -1,0 +1,32 @@
+' Step 7 design class diagram palette (stereotype colours match Step 4/6)
+hide circle
+hide empty members
+top to bottom direction
+skinparam ranksep 55
+skinparam nodesep 30
+
+skinparam classAttributeIconSize 0
+skinparam nodesep 40
+skinparam ranksep 70
+skinparam packageStyle rectangle
+skinparam package {
+    BackgroundColor transparent
+    BorderColor #444C59
+    FontColor #A5ABB5
+}
+
+skinparam class {
+    BackgroundColor<<subsystem>> #1D2633
+    BorderColor<<subsystem>> #7189A8
+    BackgroundColor<<component>> #1B1F27
+    BorderColor<<component>> #8996A6
+    BackgroundColor<<interface>> #16262A
+    BorderColor<<interface>> #719D96
+    BackgroundColor<<adapter>> #16262A
+    BorderColor<<adapter>> #719D96
+    BackgroundColor<<datatype>> #14171D
+    BorderColor<<datatype>> #788493
+    BackgroundColor<<enumeration>> #14171D
+    BorderColor<<enumeration>> #788493
+}
+skinparam stereotypeCBackgroundColor #1B1F27

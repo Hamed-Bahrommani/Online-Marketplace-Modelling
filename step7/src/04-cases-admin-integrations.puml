@@ -1,0 +1,171 @@
+@startuml 04 - Cases, Administration and Integrations
+!include ../../step3/theme/theme.puml
+!include ../theme/dcd-palette.puml
+
+skinparam classBorderColor ACCENT_ADMIN
+
+title
+DCD-4 · Cases, administration and integrations
+<size:11>Design class diagram — Step 7</size>
+end title
+
+' ---------- Subsystem entry classes ----------
+class Oversight <<subsystem>> {
+    +getCaseForReview(case) : CaseReview
+    +recordDecision(case, proposal) : AdminDecision
+    -validateDecision(proposal) : boolean
+}
+class "Accounting Sync" as AccountingSync <<subsystem>> {
+    +exportAccountingData(seller) : ExportResult
+    +receiveFact(fact)
+    +getFailedTransfers(seller) : AccountingTransfer[*]
+    +initiateFollowUp(transfers) : FollowUpOutcome
+    -identifyApplicableEvents(seller) : AccountingEvent[*]
+    -isDuplicate(eventKey) : boolean
+    -produceExport(events) : ExportResult
+    -sendTransfer(transfer)
+}
+
+class "Notifications & Content" as NotificationsContent <<subsystem>> {
+    +receiveFact(fact : Fact)
+}
+
+interface FactConsumer <<interface>>
+interface AccountingConnector <<interface>>
+interface NotificationProvider <<interface>>
+
+AccountingSync ..|> FactConsumer
+NotificationsContent ..|> FactConsumer
+AccountingSync ..> AccountingConnector : uses
+NotificationsContent ..> NotificationProvider : uses
+
+' ---------- Cases and disputes ----------
+class Case {
+    -caseType : String
+    -originType : CaseOrigin
+    -description : String
+    -status : String
+    -openedAt : DateTime
+    -subject : SubjectReference
+}
+
+class Dispute {
+    -claimantStatement : String
+    -respondentStatement : String
+}
+
+class AutomatedFlag {
+    -flagType : String
+    -signalSummary : String
+    -detectedAt : DateTime
+    -reviewStatus : String
+    -subject : SubjectReference
+}
+
+' ---------- Decisions, evidence, audit ----------
+class AdminDecision {
+    -decisionType : String
+    -result : String
+    -reason : String
+    -decidedAt : DateTime
+}
+
+class Evidence {
+    -evidenceType : String
+    -sourceType : EvidenceSource
+    -sourceReference : String
+    -description : String
+    -submittedAt : DateTime
+}
+
+class AuditLogEntry {
+    -actionType : String
+    -target : SubjectReference
+    -occurredAt : DateTime
+    -result : String
+    -reason : String
+    -summary : String
+}
+
+' ---------- Supporting domain classes ----------
+class ContentItem {
+    -title : String
+    -body : String
+    -publicationStatus : PublicationStatus
+    -scheduledAt : DateTime[0..1]
+    -publishedAt : DateTime[0..1]
+}
+
+class Notification {
+    -notificationType : String
+    -channel : String
+    -status : NotificationStatus
+    -createdAt : DateTime
+    -sentAt : DateTime[0..1]
+    -source : SubjectReference
+}
+
+class AccountingTransfer {
+    -eventType : AccountingEventType
+    -source : SubjectReference
+    -eventKey : String
+    -transferStatus : TransferStatus
+    -attemptedAt : DateTime[0..1]
+    -failureReason : String[0..1]
+    +markExported()
+    +markTransferred()
+    +markFailed(reason : String, attemptedAt : DateTime)
+}
+
+' ---------- Referenced classes from other views ----------
+abstract class User
+class Seller
+class Administrator
+User <|-- Seller
+User <|-- Administrator
+
+
+' ---------- Step 3 associations ----------
+Case "0..*" -- "0..1" User : reported by
+Case "0..1" -- "0..*" AutomatedFlag : raised from
+Case <|-- Dispute
+Dispute "0..*" -- "1" User : claimant
+Dispute "0..*" -- "1" User : respondent
+
+Administrator "1" -- "0..*" AdminDecision : authorizes
+AdminDecision "0..*" -- "0..1" Case : resolves
+AdminDecision "0..*" -- "1..*" Evidence : based on
+Evidence "0..*" -- "0..1" Case : attached to
+Evidence "0..*" -- "0..1" User : submitted by
+
+AuditLogEntry "0..*" -- "1" User : authorized by
+AuditLogEntry "1" -- "0..1" AdminDecision : logs
+AuditLogEntry "0..*" -- "1..*" Evidence : supported by
+
+ContentItem "0..*" -- "1" User : authored by
+AccountingTransfer "0..*" -- "1" Seller : for
+Notification "0..*" -- "1" User : addressed to
+
+note bottom of Oversight
+  MD: Oversight handles Case, Dispute and AutomatedFlag in UC-17.
+  Record-before-execute: AdminDecision and AuditLogEntry are recorded
+  together; execution is not modelled. Oversight's call to
+  Authorization Enforcement is OPEN.
+end note
+
+note bottom of AccountingSync
+  receiveFact: sale, cancellation and refund facts (UC-19 S2).
+  OPEN: AccountingTransfer is created on fact receipt (S2) or at export (S1).
+end note
+
+note bottom of NotificationsContent
+  receiveFact: payment outcome fact (UC-10).
+  No other operation is derived from Step 6.
+end note
+
+note bottom of Case
+  Value sets of status, caseType, decisionType, result and reviewStatus
+  are not fixed in the requirements (OPEN); they stay String.
+end note
+
+@enduml

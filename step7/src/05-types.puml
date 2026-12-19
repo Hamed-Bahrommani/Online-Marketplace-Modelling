@@ -1,0 +1,244 @@
+@startuml 05 - Enumerations and Data Types
+!include ../../step3/theme/theme.puml
+!include ../theme/dcd-palette.puml
+
+title
+DCD-5 · Enumerations and data types
+<size:11>Design class diagram — Step 7 · shared by DCD-1 to DCD-4</size>
+end title
+
+package "Enumerations (Step 3 data dictionary)" {
+    enum CheckoutStatus <<enumeration>> {
+        InProgress
+        Abandoned
+        Failed
+        Expired
+        Confirmed
+    }
+    enum PaymentComponentType <<enumeration>> {
+        Wallet
+        External
+    }
+    enum PaymentStatus <<enumeration>> {
+        Succeeded
+        Failed
+        UnderVerification
+    }
+    enum ReconciliationOutcome <<enumeration>> {
+        Duplicate
+        Excess
+        LateReceived
+    }
+    enum ReconciliationStatus <<enumeration>> {
+        Open
+        Resolved
+    }
+    enum WalletTransactionType <<enumeration>> {
+        Hold
+        Release
+        Debit
+        Credit
+    }
+    enum FulfillmentEventType <<enumeration>> {
+        LateDispatch
+        SellerDeclaredInability
+        NonFulfillmentRecorded
+    }
+    enum FulfillmentEventSource <<enumeration>> {
+        System
+        Seller
+        Administrator
+    }
+    enum WeightOutcome <<enumeration>> {
+        NoDifference
+        RefundDue
+        CollectionAuthorised
+        NotCollectable
+    }
+    enum ShipmentStatus <<enumeration>> {
+        Planned
+        Dispatched
+        InTransit
+        Delivered
+        Cancelled
+    }
+    enum ShipmentPurpose <<enumeration>> {
+        OriginalFulfilment
+        Replacement
+    }
+    enum ShipmentEventSource <<enumeration>> {
+        Seller
+        Carrier
+        System
+    }
+    enum RequestType <<enumeration>> {
+        Cancellation
+        Return
+        Replacement
+    }
+    enum AfterSalesStatus <<enumeration>> {
+        Submitted
+        UnderReview
+        Approved
+        PartiallyApproved
+        Rejected
+        Completed
+    }
+    enum DecisionStatus <<enumeration>> {
+        Pending
+        Approved
+        PartiallyApproved
+        Rejected
+    }
+    enum RemedyStatus <<enumeration>> {
+        NotStarted
+        InProgress
+        Completed
+    }
+    enum ReturnShipmentStatus <<enumeration>> {
+        Requested
+        HandedToCarrier
+        InTransit
+        Received
+    }
+    enum RefundScope <<enumeration>> {
+        Full
+        Partial
+    }
+    enum RefundStatus <<enumeration>> {
+        Initiated
+        Processing
+        Completed
+        Failed
+    }
+    enum RefundOrigin <<enumeration>> {
+        AfterSales
+        NonFulfillment
+        DuplicatePayment
+        ExcessPayment
+        LatePayment
+        WeightReconciliation
+    }
+    enum RefundDestination <<enumeration>> {
+        OriginalExternalPayment
+        OriginalWalletPayment
+        WalletCredit
+    }
+    enum FeedbackComponentType <<enumeration>> {
+        Product
+        Seller
+    }
+    enum CaseOrigin <<enumeration>> {
+        UserReport
+        AutomatedFlag
+        OperationalEvent
+    }
+    enum EvidenceSource <<enumeration>> {
+        User
+        System
+        ExternalParty
+    }
+    enum PublicationStatus <<enumeration>> {
+        Draft
+        Scheduled
+        Published
+    }
+    enum NotificationStatus <<enumeration>> {
+        Pending
+        Sent
+        Failed
+    }
+    enum AccountingEventType <<enumeration>> {
+        Sale
+        Cancellation
+        Refund
+    }
+    enum TransferStatus <<enumeration>> {
+        Pending
+        Transferred
+        Failed
+        Exported
+    }
+}
+
+package "Data types (design-level, minimal)" {
+    class Money <<datatype>> {
+        +amount : Decimal
+        +currency : String
+    }
+    class AddressSnapshot <<datatype>> {
+        +recipientName : String
+        +addressLines : String[1..*]
+        +postalCode : String
+        +contactPhone : String
+    }
+    class SubjectReference <<datatype>> {
+        +subjectType : String
+        +subjectId : String
+    }
+    class Fact <<datatype>> {
+        +kind : String
+        +subject : SubjectReference
+        +occurredAt : DateTime
+    }
+    class ProviderEvent <<datatype>> {
+        +provider : String
+        +kind : String
+        +reference : String
+        +receivedAt : DateTime
+    }
+    class PaymentRequest <<datatype>> {
+        +components : String
+    }
+    class ShipmentLineSpec <<datatype>> {
+        +item : PurchaseItem
+        +quantity : Decimal
+        +measuredQuantity : Decimal[0..1]
+    }
+    class HandoverAttestation <<datatype>> {
+        +handedOverAt : DateTime
+        +trackingReference : String[0..1]
+    }
+    class RequestedLine <<datatype>> {
+        +item : PurchaseItem
+        +quantity : Decimal
+    }
+    class AfterSalesSubmission <<datatype>> {
+        +purchase : Purchase
+        +requestType : RequestType
+        +reason : String
+        +lines : RequestedLine[1..*]
+    }
+    class OfferData <<datatype>> {
+        +price : Money
+        +availability : Decimal
+        +validity : DateTime[0..1]
+        +terms : String
+    }
+    class CheckoutSummary <<datatype>> {
+        +checkout : CheckoutAttempt
+        +disclosedChanges : String[0..*]
+    }
+    class CaseReview <<datatype>> {
+        +case : Case
+        +evidence : Evidence[0..*]
+    }
+    class DecisionProposal <<datatype>> {
+        +decisionType : String
+        +result : String
+        +reason : String
+        +evidence : Evidence[1..*]
+    }
+    class AccountingEvent <<datatype>> {
+        +eventType : AccountingEventType
+        +source : SubjectReference
+    }
+    class ExportResult <<datatype>> {
+        +events : AccountingEvent[0..*]
+    }
+    class FollowUpOutcome <<datatype>> {
+        +transfers : AccountingTransfer[0..*]
+    }
+}
+
+@enduml
