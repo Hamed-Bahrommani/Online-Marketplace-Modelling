@@ -1,37 +1,58 @@
 @startuml 00 - Component and Integration Classes
 !include ../../step3/theme/theme.puml
 !include ../theme/dcd-palette.puml
-
-
 left to right direction
 
 title
 DCD-0 · Component and integration classes
-<size:11>Design class diagram — Step 7 · full typed signatures are in DCD-1 to DCD-4</size>
+<size:11>Design class diagram — Step 7 · full layered view</size>
 end title
 
-package "Controller layer" {
-    class ApplicationOrchestration <<component>> {
-        +reviewCheckout(address)
-        +acceptCheckoutTerms(checkout)
-        +abandonCheckout(checkout)
-        +initiatePayment(checkout, request)
-        +submitShipment(order, lines)
-        +attestHandover(shipment, attestation)
-        +cancelPlannedShipment(shipment)
-        +declareInability(order, item, quantity)
-        +submitAfterSalesRequest(purchase, request)
-        +getCaseForReview(case)
-        +submitDecision(case, proposal)
-        +requestAccountingExport()
-        +reviewFailedTransfers()
-        +initiateTransferFollowUp(transfers)
-    }
+package "1 · Graphical User Interface" {
+    class Presentation <<component>>
 }
 
-package "Business Objects layer" {
+package "2 · Controller" {
+    class ApplicationOrchestration <<component>> {
+        +reviewCheckout(address : Address)
+        +acceptCheckoutTerms(checkout : CheckoutAttempt)
+        +abandonCheckout(checkout : CheckoutAttempt)
+        +initiatePayment(
+        {method}    checkout : CheckoutAttempt,
+        {method}    request : PaymentRequest)
+        +submitShipment(
+        {method}    order : SellerOrder,
+        {method}    lineSpecs : ShipmentLineSpec[1..*])
+        +attestHandover(
+        {method}    shipment : Shipment,
+        {method}    attestation : HandoverAttestation)
+        +cancelPlannedShipment(shipment : Shipment)
+        +declareInability(
+        {method}    order : SellerOrder,
+        {method}    item : PurchaseItem,
+        {method}    quantity : Decimal)
+        +submitAfterSalesRequest(
+        {method}    request : AfterSalesSubmission)
+        +getCaseForReview(case : Case)
+        +submitDecision(
+        {method}    case : Case,
+        {method}    proposal : DecisionProposal)
+        +requestAccountingExport()
+        +reviewFailedTransfers()
+        +initiateTransferFollowUp(
+        {method}    transfers : AccountingTransfer[1..*])
+    }
+    class ScheduledExecution <<component>>
+    class "Optional AI / Automation" as OptionalAI <<component>>
+    class "Dashboard & Reporting Aggregation" as Dashboard <<component>>
+}
+
+package "3 · Business Objects" {
     class AuthorizationEnforcement <<component>> {
-        +authorize(actor, action, subject) : boolean
+        +authorize(
+        {method}    actor : User,
+        {method}    action : String,
+        {method}    subject : SubjectReference) : boolean
     }
     class FactDispatch <<component>> {
         +publish(fact : Fact)
@@ -39,30 +60,35 @@ package "Business Objects layer" {
     interface FactConsumer <<interface>> {
         +receiveFact(fact : Fact)
     }
-
-    class "Accounts & Access" as AccountsAccess <<subsystem>>
-    class "Catalog & Discovery" as CatalogDiscovery <<subsystem>>
-    class Purchasing <<subsystem>>
-    class Finance <<subsystem>>
-    class "Fulfilment & Delivery" as FulfilmentDelivery <<subsystem>>
-    class "After-sales & Returns" as AfterSalesReturns <<subsystem>>
-    class "Feedback & Reputation" as FeedbackReputation <<subsystem>>
-    class Oversight <<subsystem>>
-    class "Notifications & Content" as NotificationsContent <<subsystem>>
-    class "Accounting Sync" as AccountingSync <<subsystem>>
-
+    package "Subsystems" as Subsystems {
+        class "Accounts & Access" as AccountsAccess <<subsystem>>
+        class "Catalog & Discovery" as CatalogDiscovery <<subsystem>>
+        class Purchasing <<subsystem>>
+        class Finance <<subsystem>>
+        class "Fulfilment & Delivery" as FulfilmentDelivery <<subsystem>>
+        class "After-sales & Returns" as AfterSalesReturns <<subsystem>>
+        class "Feedback & Reputation" as FeedbackReputation <<subsystem>>
+        class Oversight <<subsystem>>
+        class "Notifications & Content" as NotificationsContent <<subsystem>>
+        class "Accounting Sync" as AccountingSync <<subsystem>>
+    }
     interface PaymentGateway <<interface>> {
-        +requestPayment(attempt)
-        +instructReturn(allocation)
+        +requestPayment(attempt : PaymentAttempt)
+        +instructReturn(allocation : RefundAllocation)
+        +verifyPayment(attempt : PaymentAttempt) : boolean
     }
     interface ShippingProvider <<interface>>
     interface NotificationProvider <<interface>>
     interface AccountingConnector <<interface>> {
-        +sendTransfer(transfer)
+        +sendTransfer(transfer : AccountingTransfer)
     }
 }
 
-package "Network Communication layer" {
+package "4 · Database" {
+    class "Persistence Responsibility" as Persistence <<component>>
+}
+
+package "5 · Network Communication" {
     class InboundProviderEventIntake <<component>> {
         +receive(event : ProviderEvent)
         -route(event : ProviderEvent)
@@ -73,19 +99,20 @@ package "Network Communication layer" {
     class AccountingConnectorAdapter <<adapter>>
 }
 
-' ---------- Adapters realize ports ----------
-PaymentGatewayAdapter ..|> PaymentGateway
-ShippingProviderAdapter ..|> ShippingProvider
-NotificationProviderAdapter ..|> NotificationProvider
-AccountingConnectorAdapter ..|> AccountingConnector
+' ---------- GUI and Controller ----------
+Presentation ..> ApplicationOrchestration : cmd / qry
+ApplicationOrchestration ..> Dashboard : dashboard requests
+ApplicationOrchestration ..> Subsystems : cmd / qry
+ScheduledExecution ..> Subsystems : timed trigger
+OptionalAI ..> Subsystems : flag intake,\nadvisory qry
+Dashboard ..> Subsystems : read
 
-' ---------- Ports used by their owner ----------
-Finance ..> PaymentGateway
-FulfilmentDelivery ..> ShippingProvider
-NotificationsContent ..> NotificationProvider
-AccountingSync ..> AccountingConnector
+' ---------- Authorization and persistence ----------
+ApplicationOrchestration ..> AuthorizationEnforcement
+Subsystems ..> AuthorizationEnforcement : except Accounts & Access\n(Oversight: OPEN)
+Subsystems ..> Persistence : own classes only
 
-' ---------- Structural dependencies (Step 4) ----------
+' ---------- Structural dependencies between subsystems ----------
 Purchasing ..> CatalogDiscovery
 Purchasing ..> Finance
 Purchasing ..> AccountsAccess
@@ -96,24 +123,23 @@ AfterSalesReturns ..> Finance
 FeedbackReputation ..> Purchasing
 NotificationsContent ..> AccountsAccess
 
-' ---------- Fact delivery and provider events ----------
+' ---------- Ports and adapters ----------
+Finance ..> PaymentGateway
+FulfilmentDelivery ..> ShippingProvider
+NotificationsContent ..> NotificationProvider
+AccountingSync ..> AccountingConnector
+PaymentGatewayAdapter ..|> PaymentGateway
+ShippingProviderAdapter ..|> ShippingProvider
+NotificationProviderAdapter ..|> NotificationProvider
+AccountingConnectorAdapter ..|> AccountingConnector
+
+' ---------- Facts and provider events ----------
 FactDispatch ..> FactConsumer : delivers to
 Purchasing ..|> FactConsumer
 Finance ..|> FactConsumer
 NotificationsContent ..|> FactConsumer
 AccountingSync ..|> FactConsumer
-
-InboundProviderEventIntake ..> Finance : payment and refund events
+InboundProviderEventIntake ..> Finance : payment and\nrefund events
 InboundProviderEventIntake ..> FulfilmentDelivery : shipping events
-
-note as N1
-  Application Orchestration depends on the entry class of all ten subsystems.
-  Authorization Enforcement is called by Orchestration and by eight subsystems
-  (not Accounts & Access); Oversight's call path is OPEN (Step 4).
-  MD: refund-completion results enter through Intake.
-  MD: FactConsumer names the four consumers implied by Step 4 Diagram C.
-  No operation is derived for ShippingProvider or NotificationProvider:
-  no Step 6 sequence sends an outbound call through them.
-end note
 
 @enduml

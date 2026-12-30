@@ -34,7 +34,7 @@ deactivate IN
 
 FI -> FI : examine against existing payment records\nand classify
 note over FI, RR
-P-14 · Detection criteria are OPEN.
+MD-6-13: duplicate = another receipt for a Succeeded component; excess = more than required. A replayed event (same externalReference) creates nothing.
 end note
 
 alt Duplicate or Excess
@@ -42,16 +42,13 @@ alt Duplicate or Excess
     activate RR
     deactivate RR
     note over FI, RR
-    P-15 · Which PaymentAttempt the record belongs to (R15), and whether a
-    duplicate event creates a new one, is not guessed.
+    MD-6-13: the record links to the existing PaymentAttempt of that component (R15).
     end note
 
-    note over FI, RF
-    Row 5 · 
-    BL-18 reconciliation (matching) is required before creating the Refund.
-    Responsibility remains OPEN (P-17, related to OI-12).
-    No operation or owner is assumed.
-
+    FI -> FI : reconcile receipt with payment records
+    note over FI
+    MD-6-14: BL-18 reconciliation before creating the Refund.
+    No human approval is assumed.
     end note
 
     FI -> RF : create Refund (DuplicatePayment or ExcessPayment, Initiated)
@@ -73,8 +70,7 @@ end
 deactivate FI
 
 note over PP, RF
-No outcome fact to Purchasing is drawn. Whether one is published
-for these cases is OPEN (P-16).
+MD-6-13: no second payment outcome fact is published.
 end note
 
 @enduml

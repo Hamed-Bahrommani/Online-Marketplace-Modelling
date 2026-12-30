@@ -84,7 +84,8 @@ alt decision is valid
     AO --> AD : decision recorded
     note over AD, LOG
     UC-17 ends here. Record-before-execute (Step 4 §4.2.7): no execution is drawn.
-    The consequential-action owner set and execution result are OPEN (U-A, U-B).
+    The consequential-action owner set is OPEN. Execution results are
+    reflected in the owning object's state (Step 4).
     AdminDecision.result is the recorded decision, not the result of executing it.
     end note
 else A1 · validation fails (missing or invalid Administrator, insufficient Evidence,\nor an AutomatedFlag as the sole basis)

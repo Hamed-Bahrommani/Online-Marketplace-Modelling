@@ -45,7 +45,7 @@ terms accepted; wallet covers the wallet amount;
 Customer authenticated (UC-03).
 end note
 
-== S1 rows 1-5 · Request, access checks, component creation ==
+== S1 rows 1-6 · Request, access checks, component creation ==
 
 CU -> PR : initiate payment
 activate PR
@@ -89,7 +89,7 @@ MD: component set declared by the command.
 Amount split is OPEN (P-1).
 end note
 
-== S1 rows 6-8 · Wallet hold and external payment request ==
+== S1 rows 7-10 · Wallet hold and external payment request ==
 
 FI -> HW : record Hold
 activate HW
@@ -109,11 +109,11 @@ deactivate AO
 deactivate PR
 
 ref over PGA, PP
-Row 8 · Customer pays at the provider
+Row 11 · Customer pays at the provider
 Outside internal design · OPEN (P-2)
 end ref
 
-== S1 rows 9-12 · Provider event, wallet debit, aggregation ==
+== S1 rows 11-19 · Provider event, wallet debit, aggregation ==
 
 PP -[#719D96]>> IN : payment event
 activate IN
@@ -122,6 +122,23 @@ activate FI
 deactivate IN
 note over IN, FI
 Routed by Intake, not through the adapter.
+end note
+
+FI -> PGP : verify payment
+activate PGP
+PGP -> PGA : realized by adapter
+activate PGA
+PGA -> PP : verification request
+activate PP
+PP --> PGA : verified
+deactivate PP
+PGA --> PGP : verified
+deactivate PGA
+PGP --> FI : verified
+deactivate PGP
+note over FI, PP
+MD: a provider event alone is not proof of payment.
+Unverified money may be reversed by the gateway.
 end note
 
 FI -> PAE : mark Succeeded (definitive receipt)
@@ -146,7 +163,7 @@ MD: Finance aggregates the declared set;
 Purchasing owns the confirmation decision.
 end note
 
-== S1 rows 13-17 · Outcome fact, confirmation, ending ==
+== S1 rows 20-29 · Outcome fact, confirmation, ending ==
 
 FI -[#A58AA6]>> FD : publish payment outcome
 activate FD
@@ -179,7 +196,7 @@ deactivate FD
 deactivate PU
 
 note over CU, PR
-Row 17 · UC-10 ends when the result is communicated to the Customer.
+Row 29 · UC-10 ends when the result is communicated to the Customer.
 Channel OPEN (P-4) — no route drawn.
 end note
 

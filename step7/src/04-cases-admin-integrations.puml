@@ -11,19 +11,26 @@ end title
 
 ' ---------- Subsystem entry classes ----------
 class Oversight <<subsystem>> {
-    +getCaseForReview(case) : CaseReview
-    +recordDecision(case, proposal) : AdminDecision
-    -validateDecision(proposal) : boolean
+    +getCaseForReview(case : Case) : CaseReview
+    +recordDecision(
+    {method}    case : Case,
+    {method}    proposal : DecisionProposal) : AdminDecision
+    -validateDecision(
+    {method}    proposal : DecisionProposal) : boolean
 }
 class "Accounting Sync" as AccountingSync <<subsystem>> {
-    +exportAccountingData(seller) : ExportResult
-    +receiveFact(fact)
-    +getFailedTransfers(seller) : AccountingTransfer[*]
-    +initiateFollowUp(transfers) : FollowUpOutcome
-    -identifyApplicableEvents(seller) : AccountingEvent[*]
-    -isDuplicate(eventKey) : boolean
-    -produceExport(events) : ExportResult
-    -sendTransfer(transfer)
+    +exportAccountingData(seller : Seller) : ExportResult
+    +receiveFact(fact : Fact)
+    +getFailedTransfers(
+    {method}    seller : Seller) : AccountingTransfer[*]
+    +initiateFollowUp(
+    {method}    transfers : AccountingTransfer[1..*]) : FollowUpOutcome
+    -identifyApplicableEvents(
+    {method}    seller : Seller) : AccountingEvent[*]
+    -isDuplicate(eventKey : String) : boolean
+    -produceExport(
+    {method}    events : AccountingEvent[*]) : ExportResult
+    -mapFact(fact : Fact) : AccountingEvent
 }
 
 class "Notifications & Content" as NotificationsContent <<subsystem>> {
@@ -115,6 +122,7 @@ class AccountingTransfer {
     +markExported()
     +markTransferred()
     +markFailed(reason : String, attemptedAt : DateTime)
+    -sendTransfer(transfer : AccountingTransfer)
 }
 
 ' ---------- Referenced classes from other views ----------

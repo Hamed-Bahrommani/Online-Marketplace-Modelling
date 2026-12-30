@@ -100,12 +100,6 @@ rectangle "5 · Network Communication (provider adapters)" as L5 <<layer>> {
     card "AccountingConnector\nadapter" as AdAcct <<integ>>
 }
 
-' ============ Open items ============
-rectangle "Open items shown in this view" as OPENS <<layer>> {
-    card "OPEN · U-A / U-B\nFailed-execution record;\naudit of non-AdminDecision actions" as NUA <<open>>
-    card "OPEN · Accounts\nFact-contract participation\nnot recorded\n(Authorization: excluded)" as NUO <<open>>
-    card "OPEN · Oversight\nAuthorization dependency and\nfact-contract participation\nnot recorded" as NUP <<open>>
-}
 
 ' ============ Layout scaffolding (invisible) ============
 AppOrch -[hidden]right-> Dash
@@ -132,9 +126,6 @@ AdPay -[hidden]right-> AdShip
 AdShip -[hidden]right-> AdNotif
 AdNotif -[hidden]right-> AdAcct
 
-L5 -[hidden]down-> OPENS
-NUA -[hidden]right-> NUO
-NUO -[hidden]right-> NUP
 
 ' ============ Static dependencies: orchestration and aggregation ============
 AppOrch -[#8996A6,dashed]down-> IFACE : all ten

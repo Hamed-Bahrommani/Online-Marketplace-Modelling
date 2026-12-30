@@ -8,13 +8,17 @@ DCD-3 · After-sales, refunds and feedback
 end title
 
 class "After-sales & Returns" as AfterSalesReturns <<subsystem>> {
-    +submitRequest(request) : AfterSalesRequest
-    -validateRequest(request) : boolean
+    +submitRequest(
+    {method}    request : AfterSalesSubmission) : AfterSalesRequest
+    -validateRequest(
+    {method}    request : AfterSalesSubmission) : boolean
 }
 class Finance <<subsystem>> {
-    +createRefundAllocation(refund, destination, amount)
-    +instructReturn(allocation)
-    +receiveProviderEvent(event)
+    +createRefundAllocation(
+    {method}    refund : Refund,
+    {method}    destination : RefundDestination,
+    {method}    amount : Money)
+    +receiveProviderEvent(event : ProviderEvent)
 }
 class "Feedback & Reputation" as FeedbackReputation <<subsystem>>
 interface PaymentGateway <<interface>>
@@ -113,10 +117,10 @@ note bottom of AfterSalesReturns
 end note
 
 note bottom of Finance
-  createRefundAllocation, instructReturn, receiveProviderEvent:
+  createRefundAllocation, receiveProviderEvent:
   UC-10 return tail. MD: the result enters via Intake and
   marks the Refund Completed or Failed.
-  OPEN: Initiated→Processing timing (P-11); destination rule (P-10).
+  OPEN: Initiated→Processing timing (P-7). MD-6-12: refunds return to the original payment method.
 end note
 
 note bottom of FeedbackReputation

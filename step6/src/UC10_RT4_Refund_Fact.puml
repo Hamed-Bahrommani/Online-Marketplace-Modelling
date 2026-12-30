@@ -30,7 +30,7 @@ FD -[#A58AA6]>> AS : refund fact
 deactivate FD
 
 note over FI, AS
-Publication timing (at initiation or completion) is OPEN (P-12).
+MD-6-15: published only after the Refund is Completed.
 end note
 
 @enduml

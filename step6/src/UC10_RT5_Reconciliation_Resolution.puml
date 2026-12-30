@@ -27,7 +27,7 @@ activate RR
 deactivate RR
 
 note over FI, RR
-Resolution trigger is unspecified: OPEN (P-13).
+MD-6-15: Resolved once all linked Refunds are Completed.
 end note
 
 @enduml

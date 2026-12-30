@@ -23,9 +23,6 @@ participant "Payment\nProvider" as PP <<external>>
 
 note over FN, PP
 Precondition: a Refund exists (Initiated), created by S3b or S4.
-Pilot assumption: destination OriginalExternalPayment, subject to applicable
-law and provider support. WalletCredit is the documented alternative
-(BL-55, P-10); with it RT2 would not apply.
 end note
 
 == RT1 · Allocation ==
@@ -47,12 +44,13 @@ deactivate PORT
 
 note over FN, RF
 Refund status Initiated to Processing is a modelling decision.
-Its exact timing is OPEN (P-11); no position in this sequence is asserted.
+Its exact timing is OPEN (P-7); no position in this sequence is asserted.
 end note
 
 note over FN, PP
-BL-20 "authorized process" OPEN (P-9); no human authorization assumed.
-Provider operation unspecified (P-2).
+Precondition: a Refund exists (Initiated), created by S3b or S4.
+MD-6-12: each share returns to its original payment method (BL-55).
+This sequence shows the external allocation; wallet return is not modelled.
 end note
 
 == RT3 · Result of the return ==
@@ -66,13 +64,14 @@ activate RF
 deactivate RF
 
 note over IN, PP
-MD: the refund-completion result is an inbound payment-provider event, so it
-enters Finance through Inbound Provider-Event Intake (extension of the Step 4 route).
+MD: the refund result (provider notification or gateway inquiry) is handled
+as an inbound provider event, so it enters Finance through
+Inbound Provider-Event Intake (extension of the Step 4 route).
+Acceptance of the refund request is not completion.
 end note
 
 note over FN, RF
-OPEN: handling of a Failed refund (retry, escalation, visibility) is unspecified,
-and so is whether the refund fact (RT4, P-12) is published for it.
+OPEN: handling of a Failed refund (retry, escalation, visibility) is unspecified. No refund fact is published for it (MD-6-15).
 end note
 deactivate FN
 

@@ -28,13 +28,13 @@ CheckoutAttempt InProgress; wallet hold in place;
 external attempt UnderVerification.
 end note
 
-== S2 rows 1-6 · Expiry processing and release ==
+== S2 rows 1-5 · Expiry processing and release ==
 
 SE -> PU : start expiry processing of due checkouts
 activate PU
 note over SE, PU
 System-initiated: no actor access check drawn.
-Expiry windows deferred (D-01).
+MD-6-16: configurable window, not shorter than the gateway verify window.
 end note
 
 PU -> PU : determine the checkout has expired
@@ -45,7 +45,7 @@ deactivate CA
 PU -> FI : release held wallet funds\n(checkout reference, reason: expiry)
 activate FI
 note over PU, FI
-Row 5 · P-3: how Finance retains and later uses the checkout
+Row 3 · P-3: how Finance retains and later uses the checkout
 reference and reason is an OPEN modelling question.
 No class or attribute assumed.
 end note
@@ -63,10 +63,10 @@ deactivate PU
 
 note over SE, RW
 Failure variant (BL-17): same release command with reason "failure";
-CheckoutAttempt Failed. The failure trigger is OPEN (P-5), not drawn.
+CheckoutAttempt Failed. MD-6-16: triggered by a definitive unsuccessful result; not drawn.
 Diagram C has no expiry fact, so none is drawn.
 Final: checkout Expired · hold released · external attempt UnderVerification ·
-wallet attempt status OPEN (P-6).
+wallet attempt status OPEN (P-5).
 end note
 
 @enduml

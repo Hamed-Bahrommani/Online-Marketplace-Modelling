@@ -80,8 +80,8 @@ note over PU, CD
 (1) Literal text: purchase can be definitively completed with this
 payment. MD reading: all required components, including the wallet
 portion released at expiry, must again be capable of being fully and
-definitively satisfied (BL-16). OPEN (P-7).
-(2) Customer "authorized": meaning OPEN (P-8);
+definitively satisfied (BL-16). OPEN (P-6).
+(2) MD-6-18: the customer account is active;
 not an Authorization Enforcement check.
 (3) Offer, price and availability still match.
 end note
@@ -90,7 +90,7 @@ alt S3a · all BL-20 conditions hold
     note over PU, CD
     Stops here. How the wallet component is satisfied again, and whether
     an Expired CheckoutAttempt can become Confirmed or a new one is
-    needed, is unspecified. OPEN (P-7). No state change drawn.
+    needed, is unspecified. OPEN (P-6). No state change drawn.
     end note
 else S3b · a condition fails
     PU -> FI : command: this late payment cannot\nsupport confirmation

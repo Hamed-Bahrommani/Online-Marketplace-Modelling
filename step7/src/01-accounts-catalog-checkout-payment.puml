@@ -9,22 +9,40 @@ end title
 
 ' ---------- Subsystem entry classes ----------
 class "Accounts & Access" as AccountsAccess <<subsystem>> {
-    +retrieveAddressSnapshot(customer, address) : AddressSnapshot
+    +retrieveAddressSnapshot(
+    {method}    customer : Customer,
+    {method}    address : Address) : AddressSnapshot
 }
 class "Catalog & Discovery" as CatalogDiscovery <<subsystem>> {
-    +revalidateOffer(offer) : OfferData
+    +revalidateOffer(offer : Offer) : OfferData
 }
 class Purchasing <<subsystem>> {
-    +beginCheckoutReview(customer, address) : CheckoutSummary
-    +recordAcceptance(checkout)
-    +abandonCheckout(checkout)
-    +receiveFact(fact)
-    -validateLines(lines) : boolean
+    +beginCheckoutReview(
+    {method}    customer : Customer,
+    {method}    address : Address) : CheckoutSummary
+    +recordAcceptance(checkout : CheckoutAttempt)
+    +abandonCheckout(checkout : CheckoutAttempt)
+    +receiveFact(fact : Fact)
+    -validateLines(lines : CheckoutLine[1..*]) : boolean
+    {method} +startPayment(
+    {method}   checkout : CheckoutAttempt,
+    {method}   request : PaymentRequest)
+    {method} +expireDueCheckouts()
+    {method} -evaluateLatePaymentConditions(
+    {method}   checkout : CheckoutAttempt) : boolean
 }
 class Finance <<subsystem>> {
-    +processPayment(checkout, request)
-    +receiveFact(fact)
-    +receiveProviderEvent(event)
+    +processPayment(
+    {method}    checkout : CheckoutAttempt,
+    {method}    request : PaymentRequest)
+    +receiveFact(fact : Fact)
+    +receiveProviderEvent(event : ProviderEvent)
+    {method} +releaseWalletHold(
+    {method}   checkout : CheckoutAttempt,
+    {method}   reason : String)
+    {method} +rejectLatePayment(attempt : PaymentAttempt)
+    {method} -classifyPaymentEvent(event : ProviderEvent)
+    {method} -reconcileReceipt(record : ReconciliationRecord) : boolean
 }
 interface FactConsumer <<interface>>
 interface PaymentGateway <<interface>>
@@ -99,6 +117,8 @@ class CheckoutAttempt {
     +recordDisclosedChanges(changes : String[1..*])
     +setTotalPayable(amount : Money)
     +abandon()
+    +confirm()
+    +expire()
 }
 class CheckoutLine {
     -quantity : Decimal
@@ -120,12 +140,14 @@ class PaymentAttempt {
     -externalReference : String[0..1]
     -initiatedAt : DateTime
     -resolvedAt : DateTime[0..1]
+    +markSucceeded()
 }
 class ReconciliationRecord {
     -outcomeType : ReconciliationOutcome
     -amount : Money
     -status : ReconciliationStatus
     -detectedAt : DateTime
+    +markResolved()
 }
 class Wallet {
     -availableBalance : Money
@@ -182,7 +204,7 @@ end note
 
 note bottom of CheckoutAttempt
   CheckoutStatus.Confirmed is set when Purchasing confirms the purchase.
-  Expiry and release (S2) are triggered by Scheduled Execution (not a class).
+  Expiry and release (S2) are triggered by Scheduled Execution .
 end note
 
 @enduml

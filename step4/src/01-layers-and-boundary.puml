@@ -205,9 +205,8 @@ AdAcct -[#6F9BD1]down-> AcctProv
 ' ============ Inbound provider events ============
 PayProv -[#A58AA6,dashed]up-> Intake : provider event
 ShipProv -[#A58AA6,dashed]up-> Intake
-Intake -[#A58AA6,dashed]up-> FD : fact
-FD -[#A58AA6,dashed]down-> S4 : fact (payment)
-FD -[#A58AA6,dashed]down-> S5 : fact (shipment)
+Intake -[#A58AA6,dashed]up-> S4 : payment event
+Intake -[#A58AA6,dashed]up-> S5 : shipment event
 
 legend right
     |= Line |= Meaning |

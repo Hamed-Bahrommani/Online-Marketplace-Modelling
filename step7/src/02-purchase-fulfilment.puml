@@ -8,16 +8,32 @@ DCD-2 · Purchase and fulfilment
 end title
 
 class "Fulfilment & Delivery" as FulfilmentDelivery <<subsystem>> {
-    +registerShipment(sellerOrder, lineSpecs) : Shipment
-    +recordHandoverAttestation(shipment, attestation)
-    +cancelPlannedShipment(shipment)
-    +registerInability(sellerOrder, item, quantity)
-    +routeShipmentEvent(event)
-    -validateRegistration(sellerOrder, lineSpecs) : boolean
-    -releaseAllocatedQuantities(shipment)
+    +registerShipment(
+    {method}    order : SellerOrder,
+    {method}    lineSpecs : ShipmentLineSpec[1..*]) : Shipment
+    +recordHandoverAttestation(
+    {method}    shipment : Shipment,
+    {method}    attestation : HandoverAttestation)
+    +cancelPlannedShipment(shipment : Shipment)
+    +registerInability(
+    {method}    order : SellerOrder,
+    {method}    item : PurchaseItem,
+    {method}    quantity : Decimal)
+    +routeShipmentEvent(event : ProviderEvent)
+    -validateRegistration(
+    {method}    order : SellerOrder,
+    {method}    lineSpecs : ShipmentLineSpec[1..*]) : boolean
+    -releaseAllocatedQuantities(shipment : Shipment)
+    {method} -validateDeclaration(
+    {method}   order : SellerOrder,
+    {method}   item : PurchaseItem,
+    {method}   quantity : Decimal) : boolean
 }
 class Purchasing <<subsystem>> {
-    +getSellerOrderItems(sellerOrder) : PurchaseItem[1..*]
+    +getSellerOrderItems(
+    {method}    order : SellerOrder) : PurchaseItem[1..*]
+    {method} +getPurchaseItems(
+    {method}   purchase : Purchase) : PurchaseItem[1..*]
 }
 interface ShippingProvider <<interface>>
 FulfilmentDelivery ..> Purchasing
